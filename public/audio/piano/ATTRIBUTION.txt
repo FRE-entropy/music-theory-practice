@@ -1,0 +1,9 @@
+Salamander Grand Piano
+Author: Alexander Holm
+Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+MP3 distribution: https://tonejs.github.io/audio/salamander/
+License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+License URL: https://creativecommons.org/licenses/by/3.0/
+
+本目录中的 18 个 MP3 采样取自 Tone.js 分发的 Salamander Grand Piano 采样集，
+用于本项目离线播放钢琴音色，文件未作修改。

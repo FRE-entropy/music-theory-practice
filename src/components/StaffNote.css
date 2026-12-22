@@ -1,0 +1,8 @@
+/* 五线谱组件：透明背景，由父级卡片提供表面 */
+.staff-note {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}

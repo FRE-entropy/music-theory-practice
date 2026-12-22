@@ -1,0 +1,9 @@
+/* 钢琴键盘组件：随容器宽度自适应缩放，附带轻微阴影 */
+.piano-keyboard {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 1px 2px rgba(36, 34, 28, 0.1));
+}

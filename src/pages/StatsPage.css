@@ -1,0 +1,448 @@
+/* 学习统计页样式：标题区、总览指标、分模块正确率、近 7 天柱状图与引导 */
+.stats-page {
+  overflow-x: clip;
+}
+
+/* ---------- 标题区 ---------- */
+.stats-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.stats-hero__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.stats-hero__text h1 {
+  letter-spacing: -0.02em;
+}
+
+.stats-hero__text p {
+  font-size: var(--font-size-sm);
+}
+
+.stats-hero__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px var(--space-3);
+  border: 1px solid rgba(232, 163, 61, 0.35);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent-soft);
+  color: #9a6415;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stats-hero__pill-icon {
+  display: inline-flex;
+  color: var(--color-accent);
+}
+
+/* ---------- 总览统计：2×2 移动端，宽屏四列 ---------- */
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 680px) {
+  .stats-overview {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+.stats-metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 640px) {
+  .stats-metric {
+    padding: var(--space-4);
+  }
+}
+
+.stats-metric__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stats-metric__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+}
+
+.stats-metric__icon--indigo {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.stats-metric__icon--success {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.stats-metric__icon--amber {
+  background-color: var(--color-accent-soft);
+  color: #b8781c;
+}
+
+.stats-metric__label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.stats-metric__value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-metric__value strong {
+  font-size: clamp(1.4rem, 4.6vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.stats-metric__value--primary strong {
+  color: var(--color-primary);
+}
+
+.stats-metric__value--success strong {
+  color: var(--color-success);
+}
+
+.stats-metric__value--amber strong {
+  color: #9a6415;
+}
+
+.stats-metric__value .stats-metric__goal {
+  font-size: clamp(1.05rem, 3.4vw, 1.3rem);
+  color: var(--color-text-secondary);
+}
+
+.stats-metric__slash {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.stats-metric__unit {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.stats-metric__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+
+.stats-metric__sub {
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* 今日目标达成徽标 */
+.stats-goal-done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* ---------- 区块标题 ---------- */
+.stats-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stats-section-head__hint {
+  font-size: var(--font-size-xs);
+}
+
+/* ---------- 分模块正确率 ---------- */
+.stats-modules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stats-module-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stats-module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-elevated);
+}
+
+.stats-module--indigo {
+  border-top: 3px solid var(--color-primary);
+  background-image: linear-gradient(160deg, rgba(61, 79, 196, 0.06), rgba(255, 255, 255, 0) 46%);
+}
+
+.stats-module--amber {
+  border-top: 3px solid var(--color-accent);
+  background-image: linear-gradient(160deg, rgba(232, 163, 61, 0.1), rgba(255, 255, 255, 0) 46%);
+}
+
+.stats-module__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stats-module__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+}
+
+.stats-module--indigo .stats-module__icon {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.stats-module--amber .stats-module__icon {
+  background-color: var(--color-accent-soft);
+  color: #b8781c;
+}
+
+.stats-module__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.stats-module__titles h3 {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+}
+
+.stats-module__titles p {
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+}
+
+.stats-module__percent {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-module--indigo .stats-module__percent {
+  color: var(--color-primary);
+}
+
+.stats-module--amber .stats-module__percent {
+  color: #b8781c;
+}
+
+.stats-module.is-empty .stats-module__percent {
+  color: var(--color-text-muted);
+}
+
+/* ---------- 近 7 天练习量柱状图 ---------- */
+.stats-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stats-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-elevated);
+}
+
+.stats-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stats-bar__value {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-bar.is-zero .stats-bar__value {
+  color: var(--color-text-muted);
+}
+
+.stats-bar.is-today .stats-bar__value {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.stats-bar__track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 132px;
+}
+
+@media (min-width: 640px) {
+  .stats-bar__track {
+    height: 160px;
+  }
+}
+
+.stats-bar__fill {
+  width: 62%;
+  max-width: 30px;
+  min-width: 10px;
+  border-radius: 6px 6px 3px 3px;
+  background-color: rgba(61, 79, 196, 0.28);
+  transition: height var(--transition-base);
+}
+
+.stats-bar.is-zero .stats-bar__fill {
+  width: 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-border-strong);
+}
+
+.stats-bar.is-today .stats-bar__fill {
+  background-color: var(--color-primary);
+  background-image: linear-gradient(180deg, #5a6cde, var(--color-primary));
+  box-shadow: 0 3px 10px rgba(61, 79, 196, 0.28);
+}
+
+.stats-bar__weekday {
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.stats-bar.is-today .stats-bar__weekday {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.stats-bar__today {
+  min-height: 15px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.stats-chart__foot {
+  font-size: var(--font-size-xs);
+}
+
+/* ---------- 空状态引导与操作 ---------- */
+.stats-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  border-style: dashed;
+  background-color: var(--color-bg-elevated);
+  box-shadow: none;
+}
+
+.stats-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.stats-empty h2 {
+  font-size: var(--font-size-lg);
+}
+
+.stats-empty p {
+  max-width: 280px;
+  font-size: var(--font-size-sm);
+}
+
+.stats-empty .btn {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.stats-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

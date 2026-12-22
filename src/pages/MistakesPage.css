@@ -1,0 +1,358 @@
+/* 错题本页面样式：标题区、筛选标签、错题卡片与空状态 */
+.mistakes-page {
+  overflow-x: clip;
+}
+
+/* ---------- 标题区 ---------- */
+.mistakes-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+}
+
+.mistakes-head__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mistakes-head__main h1 {
+  letter-spacing: -0.02em;
+}
+
+.mistakes-head__main p {
+  font-size: var(--font-size-sm);
+}
+
+.mistakes-head__count {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mistakes-head__count.is-empty {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- 筛选与重练操作 ---------- */
+.mistakes-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mistakes-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mistakes-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+@media (hover: hover) {
+  .mistakes-tab:not(.is-active):hover {
+    background-color: var(--color-bg-elevated);
+  }
+}
+
+.mistakes-tab__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mistakes-tab__count {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mistakes-tab.is-active {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 3px 10px rgba(61, 79, 196, 0.22);
+}
+
+.mistakes-tab.is-active .mistakes-tab__count {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.mistakes-review {
+  min-height: 48px;
+}
+
+/* ---------- 错题列表 ---------- */
+.mistakes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mistakes-list > li {
+  min-width: 0;
+}
+
+.card.mistakes-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 640px) {
+  .card.mistakes-card {
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+}
+
+/* 顶部标签行 */
+.mistakes-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  flex-wrap: wrap;
+}
+
+.mistakes-card__tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mistakes-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* 模块配色：音符认读靛蓝，音程识别琥珀 */
+.mistakes-tag--module-note-reading {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.mistakes-tag--module-interval-id {
+  background-color: var(--color-accent-soft);
+  color: #9a6415;
+}
+
+/* 难度配色：入门绿、进阶琥珀、挑战红 */
+.mistakes-tag--difficulty-basic {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.mistakes-tag--difficulty-intermediate {
+  background-color: var(--color-accent-soft);
+  color: #9a6415;
+}
+
+.mistakes-tag--difficulty-advanced {
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* 错误次数：弱化底色的红色描边标签 */
+.mistakes-tag--wrong {
+  border: 1px solid rgba(201, 72, 63, 0.35);
+  background-color: transparent;
+  color: var(--color-danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.mistakes-card__time {
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 预览与解析 */
+.mistakes-card__main {
+  display: grid;
+  grid-template-columns: clamp(120px, 34%, 156px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.mistakes-card__main--keyboard {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mistakes-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-elevated);
+  overflow: hidden;
+}
+
+.mistakes-preview--staff > svg {
+  width: 100%;
+  height: auto;
+  max-height: 120px;
+}
+
+.mistakes-preview--keyboard {
+  width: 100%;
+  max-width: 340px;
+  justify-self: start;
+}
+
+.mistakes-preview--keyboard > svg {
+  width: 100%;
+  height: auto;
+}
+
+.mistakes-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mistakes-card__prompt {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mistakes-card__answer {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.mistakes-card__answer strong {
+  color: var(--color-primary);
+}
+
+.mistakes-card__analysis {
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* 卡片底部操作 */
+.mistakes-card__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-1);
+  border-top: 1px dashed var(--color-border);
+}
+
+.btn.mistakes-remove {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .btn.mistakes-remove:not(:disabled):hover {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+}
+
+/* ---------- 空状态 ---------- */
+.card.mistakes-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+}
+
+.mistakes-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.mistakes-empty h2 {
+  font-size: var(--font-size-xl);
+}
+
+.mistakes-empty p {
+  max-width: 32ch;
+  font-size: var(--font-size-sm);
+}
+
+.mistakes-empty__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 280px;
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 380px) {
+  .mistakes-card__main {
+    grid-template-columns: minmax(0, 112px) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .mistakes-card__time {
+    font-size: 11px;
+  }
+}

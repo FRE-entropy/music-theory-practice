@@ -1,0 +1,10 @@
+/* 应用外壳补充样式 */
+.app-shell > main {
+  display: block;
+  min-height: 100dvh;
+}
+
+/* 沉浸式页面（练习页）：去掉底部导航预留留白（双类名确保覆盖全局 .app-shell） */
+.app-shell.app-shell--immersive {
+  padding-bottom: 0;
+}

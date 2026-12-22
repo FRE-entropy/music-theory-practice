@@ -1,0 +1,93 @@
+/* 底部导航：固定底部、居中限宽，半透明磨砂背景 + 顶部细边框 */
+.bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: 100%;
+  max-width: var(--shell-max-width);
+  padding-bottom: var(--safe-bottom);
+  border-top: 1px solid var(--color-border);
+  background-color: rgba(251, 249, 244, 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.bottom-nav__inner {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: var(--nav-height);
+  padding: 0 var(--space-2);
+}
+
+.bottom-nav__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  margin: 6px 4px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .bottom-nav__item:hover {
+    color: var(--color-primary);
+    background-color: var(--color-primary-soft);
+  }
+}
+
+.bottom-nav__item.is-active {
+  color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+/* 激活态顶部指示条 */
+.bottom-nav__item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+  transform: translateX(-50%);
+}
+
+.bottom-nav__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bottom-nav__label {
+  white-space: nowrap;
+}
+
+/* 错题数量角标 */
+.bottom-nav__badge {
+  position: absolute;
+  top: -5px;
+  left: 14px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
