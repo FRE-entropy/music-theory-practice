@@ -1,6 +1,7 @@
 // 账号页：邮箱密码登录 / 注册、云端同步状态与手动同步
 import { useState } from 'react'
 import type { FormEvent, ReactElement } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/AuthProvider'
 import { usePractice } from '../state/PracticeProvider'
 import { describeSyncPhase, formatSyncTime } from '../sync/types'
@@ -13,6 +14,8 @@ type AuthMode = 'signin' | 'signup'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function AccountPage(): ReactElement {
+  const navigate = useNavigate()
+  const location = useLocation()
   const { configured, initializing, user, signIn, signUp, signOut } = useAuth()
   const { syncStatus, syncNow } = usePractice()
 
@@ -106,11 +109,28 @@ export default function AccountPage(): ReactElement {
 
   const syncBusy = syncing || syncStatus.phase === 'syncing'
 
+  /** 返回上一页；直接打开本页没有历史记录时回到设置页 */
+  const handleBack = (): void => {
+    if (location.key === 'default') {
+      navigate('/settings', { replace: true })
+    } else {
+      navigate(-1)
+    }
+  }
+
   return (
     <div className="page account-page">
       <header className="account-head">
-        <h1>账号与同步</h1>
-        <p className="muted">登录后学习记录会在多台设备间自动同步</p>
+        <button type="button" className="account-back" onClick={handleBack}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+          返回
+        </button>
+        <div className="account-head__title">
+          <h1>账号与同步</h1>
+          <p className="muted">登录后学习记录会在多台设备间自动同步</p>
+        </div>
       </header>
 
       {/* 未配置云端服务：给出配置说明，应用仍可纯本地使用 */}
