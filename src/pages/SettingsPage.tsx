@@ -223,6 +223,43 @@ export default function SettingsPage(): ReactElement {
           当前包含「音符认读」与「音程识别」两个练习模块。钢琴音色来自 Salamander Grand Piano（Alexander
           Holm，CC BY 3.0）。
         </p>
+        <div className="settings-links">
+          <a
+            className="settings-link"
+            href="https://github.com/FRE-entropy/music-theory-practice"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" />
+            </svg>
+            GitHub 仓库
+            <span aria-hidden="true">↗</span>
+          </a>
+          <span className="settings-link settings-link--static">反馈 QQ：2655998023</span>
+        </div>
+      </section>
+
+      {/* 赞助与支持 */}
+      <section className="card settings-card" aria-label="赞助与支持">
+        <h2 className="settings-card__title">赞助与支持</h2>
+        <p className="settings-note muted">
+          如果这个工具对你有帮助，欢迎请作者喝杯咖啡，或推荐给身边正在学乐理的朋友。
+        </p>
+        <div className="settings-sponsor">
+          <img
+            className="settings-sponsor__qr"
+            src="/sponsor.jpg"
+            alt="赞助收款码"
+            width={180}
+            height={246}
+            loading="lazy"
+          />
+          <div className="settings-sponsor__info">
+            <p className="settings-sponsor__title">扫码即可赞助</p>
+            <p className="muted">反馈 / 交流 QQ：2655998023</p>
+          </div>
+        </div>
       </section>
     </div>
   )
