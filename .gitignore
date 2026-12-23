@@ -30,3 +30,6 @@ pnpm-debug.log*
 # 工具生成的分享包与截图
 .trae-html-share-packages
 .screenshots
+
+# Cloudflare Wrangler 本地缓存
+.wrangler
