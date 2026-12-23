@@ -11,6 +11,10 @@ create table if not exists public.practice_states (
 -- 开启行级安全：用户只能读写自己的记录
 alter table public.practice_states enable row level security;
 
+-- 授予登录用户读写权限（未登录的 anon 角色不授予任何权限；RLS 策略进一步限制只能访问自己的行）
+grant usage on schema public to authenticated;
+grant select, insert, update on table public.practice_states to authenticated;
+
 drop policy if exists "用户可读取自己的练习记录" on public.practice_states;
 create policy "用户可读取自己的练习记录"
   on public.practice_states
