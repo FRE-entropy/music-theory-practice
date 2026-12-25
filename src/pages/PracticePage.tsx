@@ -790,7 +790,11 @@ export default function PracticePage(): ReactElement {
       </section>
 
       {/* 选项区 */}
-      <div className={`option-grid practice-options ${optionGridClass}`} role="group" aria-label="选项">
+      <div
+        className={`option-grid practice-options ${optionGridClass}${isNote ? ' practice-options--note' : ''}`}
+        role="group"
+        aria-label="选项"
+      >
         {options.map((option) => {
           const isCorrectOption = option === question.correctAnswer
           const isSelectedOption = option === selected
