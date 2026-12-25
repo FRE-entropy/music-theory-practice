@@ -713,34 +713,29 @@
     gap: 6px;
   }
 
-  .practice-options.option-grid--2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .practice-options.option-grid--3 {
+  /* 手机端所有选项统一一行三个 */
+  .practice-options.option-grid--2,
+  .practice-options.option-grid--3,
+  .practice-options.option-grid--4 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .practice-options.option-grid--4 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .practice-option {
-    min-height: 40px;
+    min-height: 42px;
     padding: 4px;
     gap: 2px;
     border-width: 1px;
-    font-size: var(--font-size-sm);
+    font-size: 0.95rem;
   }
 
   .practice-option__label--long {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     line-height: 1.15;
   }
 
-  /* 音符认读按钮：单行显示音名+唱名，避免 4 列时被拆成多行 */
+  /* 音符认读按钮：单行显示音名+唱名，避免被拆成多行 */
   .practice-options--note .practice-option {
-    padding: 4px 2px;
+    padding: 4px 3px;
     gap: 1px;
   }
 
@@ -749,15 +744,11 @@
     overflow-wrap: normal;
     word-break: keep-all;
     letter-spacing: -0.02em;
-    font-size: 0.8rem;
-  }
-
-  .practice-options--note.option-grid--4 .practice-option__label:not(.practice-option__label--long) {
-    font-size: 0.72rem;
+    font-size: 0.9rem;
   }
 
   .practice-options--note .practice-option__mark {
-    font-size: 0.65rem;
+    font-size: 0.72rem;
   }
 
   .practice-option__mark {
