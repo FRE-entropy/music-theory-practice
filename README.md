@@ -2,7 +2,7 @@
 
 一个专注乐理基础训练的 Web 应用，包含「音符认读」「音程识别」「和弦识别」三个练习模块，支持看谱 / 听音两种练习方式、错题本、学习统计，以及邮箱账号登录与多端云同步。
 
-- 在线体验：<https://music-theory-practice.hzc299792458.workers.dev>
+- 在线体验：<https://yuellx.top>
 - 源码仓库：<https://github.com/FRE-entropy/music-theory-practice>
 - 反馈 QQ：2655998023
 
@@ -64,8 +64,8 @@ VITE_SUPABASE_ANON_KEY=your-publishable-key
 
 在 Supabase 控制台 **Authentication → URL Configuration** 中：
 
-- **Site URL**：填写线上访问地址，例如 `https://music-theory-practice.hzc299792458.workers.dev`
-- **Redirect URLs**：添加 `https://music-theory-practice.hzc299792458.workers.dev/**`
+- **Site URL**：填写线上访问地址，例如 `https://yuellx.top`
+- **Redirect URLs**：添加 `https://yuellx.top/**`
 
 默认开启邮箱验证（Confirm email）时，注册后需前往邮箱点击验证链接再登录；也可以在 **Authentication → Providers → Email** 中关闭。
 
