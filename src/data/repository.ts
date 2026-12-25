@@ -9,7 +9,7 @@ import type {
   PracticeState,
   Settings,
 } from '../core/types'
-import { HISTORY_LIMIT } from './progress'
+import { HISTORY_LIMIT, formatDateKey } from './progress'
 
 /** 本地存储使用的键名 */
 export const STORAGE_KEY = 'mtp:v1'
@@ -31,7 +31,7 @@ export interface PracticeRepository {
 /** 创建全新的初始练习状态（每次返回独立对象，避免共享引用） */
 export function createInitialState(now?: number): PracticeState {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: now ?? Date.now(),
     settings: { ...DEFAULT_SETTINGS },
     mistakes: [],
@@ -140,13 +140,43 @@ function normalizeDaily(raw: unknown): Record<string, DailyTotals> {
   return daily
 }
 
+/** 根据保留的答题历史重建累计统计（用于修复旧版可能膨胀的统计） */
+function countHistoryTotals(history: AnswerRecord[]): PracticeState['totals'] {
+  const totals: PracticeState['totals'] = {
+    answered: 0,
+    correct: 0,
+    byModule: {
+      'note-reading': { answered: 0, correct: 0 },
+      'interval-id': { answered: 0, correct: 0 },
+      'chord-id': { answered: 0, correct: 0 },
+    },
+    daily: {},
+  }
+  for (const record of history) {
+    const add = record.correct ? 1 : 0
+    totals.answered += 1
+    totals.correct += add
+    const moduleTotals = totals.byModule[record.moduleId]
+    moduleTotals.answered += 1
+    moduleTotals.correct += add
+    const dateKey = formatDateKey(new Date(record.answeredAt))
+    const day = totals.daily[dateKey] ?? { answered: 0, correct: 0 }
+    day.answered += 1
+    day.correct += add
+    totals.daily[dateKey] = day
+  }
+  return totals
+}
+
 /**
  * 规范化从存储读出的未知数据：
  * 明显不合法（非对象、schemaVersion 不匹配）时返回初始状态，
  * 其余字段缺失或类型错误时按默认值补全。
+ * 旧版 schemaVersion 1 的统计可能因历史截断在同步合并时膨胀，
+ * 这里按保留的历史记录重建统计并升级到 schemaVersion 2。
  */
 export function normalizeState(raw: unknown, now?: number): PracticeState {
-  if (!isRecord(raw) || raw.schemaVersion !== 1) {
+  if (!isRecord(raw) || (raw.schemaVersion !== 1 && raw.schemaVersion !== 2)) {
     return createInitialState(now)
   }
 
@@ -157,14 +187,27 @@ export function normalizeState(raw: unknown, now?: number): PracticeState {
   const history = Array.isArray(raw.history)
     ? raw.history.filter(isAnswerRecord).slice(-HISTORY_LIMIT)
     : []
+  const updatedAt =
+    typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
+      ? raw.updatedAt
+      : now ?? Date.now()
+  const settings = normalizeSettings(raw.settings)
+
+  if (raw.schemaVersion === 1) {
+    return {
+      schemaVersion: 2,
+      updatedAt,
+      settings,
+      mistakes,
+      history,
+      totals: countHistoryTotals(history),
+    }
+  }
 
   return {
-    schemaVersion: 1,
-    updatedAt:
-      typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
-        ? raw.updatedAt
-        : now ?? Date.now(),
-    settings: normalizeSettings(raw.settings),
+    schemaVersion: 2,
+    updatedAt,
+    settings,
     mistakes,
     history,
     totals: {

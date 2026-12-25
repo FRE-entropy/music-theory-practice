@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ProgressBar } from '../components'
 import type { ModuleId } from '../core/types'
 import { getStats } from '../data/progress'
+import { useTodayTimestamp } from '../hooks/useTodayTimestamp'
 import { usePractice } from '../state/PracticeProvider'
 import './StatsPage.css'
 
@@ -150,7 +151,8 @@ function formatMonthDay(dateKey: string): string {
 
 export default function StatsPage(): ReactElement {
   const { state } = usePractice()
-  const stats = getStats(state)
+  const now = useTodayTimestamp()
+  const stats = getStats(state, now)
 
   const accuracyPercent = Math.round(stats.accuracy * 100)
   const goalReached = stats.todayAnswered >= stats.dailyGoal

@@ -140,7 +140,7 @@ export function recordAnswer(state: PracticeState, input: RecordAnswerInput): Pr
   }
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: now,
     settings: state.settings,
     mistakes,

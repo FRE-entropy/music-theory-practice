@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Difficulty, ModuleId } from '../core/types'
 import { getStats } from '../data/progress'
+import { useTodayTimestamp } from '../hooks/useTodayTimestamp'
 import { usePractice } from '../state/PracticeProvider'
 import './HomePage.css'
 
@@ -270,7 +271,8 @@ function ModuleCard({
 
 export default function HomePage(): ReactElement {
   const { state } = usePractice()
-  const stats = getStats(state)
+  const now = useTodayTimestamp()
+  const stats = getStats(state, now)
   const [mode, setMode] = useState<PracticeMode>(() => loadPracticeMode())
   const goalReached = stats.todayAnswered >= stats.dailyGoal
   const mistakeCount = state.mistakes.length

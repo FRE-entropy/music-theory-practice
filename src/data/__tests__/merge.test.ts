@@ -163,6 +163,58 @@ describe('mergeStates', () => {
     expect(merged.totals.correct).toBe(HISTORY_LIMIT + 1)
   })
 
+  it('历史截断后与新记录合并不会重复累计统计（单端继续作答）', () => {
+    const shared = Array.from({ length: HISTORY_LIMIT }, (_, index) =>
+      record(`r${index}`, 'note-reading', true, T0 + index * 1000),
+    )
+    const remote = makeState({ history: shared })
+    const localHistory = [
+      ...shared.slice(1),
+      record('new', 'note-reading', true, T0 + HISTORY_LIMIT * 1000),
+    ]
+    const local = makeState({ history: localHistory })
+
+    const merged = mergeStates(local, remote)
+    const dateKey = formatDateKey(new Date(T0))
+    expect(merged.totals.answered).toBe(HISTORY_LIMIT + 1)
+    expect(merged.totals.daily[dateKey]).toEqual({
+      answered: HISTORY_LIMIT + 1,
+      correct: HISTORY_LIMIT + 1,
+    })
+
+    // 与旧云端重复合并、或重复合并自身，统计都保持稳定
+    expect(mergeStates(merged, remote).totals.answered).toBe(HISTORY_LIMIT + 1)
+    expect(mergeStates(merged, merged).totals.answered).toBe(HISTORY_LIMIT + 1)
+  })
+
+  it('历史截断后两端各自新增记录时能正确累加且不膨胀', () => {
+    const shared = Array.from({ length: HISTORY_LIMIT }, (_, index) =>
+      record(`s${index}`, 'note-reading', true, T0 + index * 1000),
+    )
+    const local = makeState({
+      history: [
+        ...shared.slice(1),
+        record('local-new', 'note-reading', true, T0 + HISTORY_LIMIT * 1000),
+      ],
+    })
+    const remote = makeState({
+      history: [
+        ...shared.slice(1),
+        record('remote-new', 'interval-id', false, T0 + HISTORY_LIMIT * 1000 + 500),
+      ],
+    })
+
+    const merged = mergeStates(local, remote)
+    expect(merged.history).toHaveLength(HISTORY_LIMIT)
+    expect(merged.history.some((item) => item.id === 'local-new')).toBe(true)
+    expect(merged.history.some((item) => item.id === 'remote-new')).toBe(true)
+    expect(merged.totals.answered).toBe(HISTORY_LIMIT + 1)
+    expect(merged.totals.correct).toBe(HISTORY_LIMIT)
+    expect(merged.totals.byModule['interval-id']).toEqual({ answered: 1, correct: 0 })
+    expect(mergeStates(merged, local).totals.answered).toBe(HISTORY_LIMIT + 1)
+    expect(mergeStates(merged, remote).totals.answered).toBe(HISTORY_LIMIT + 1)
+  })
+
   it('本机为全新状态时采用云端的设置与记录，不被默认设置覆盖', () => {
     const remote = makeState({
       updatedAt: T0,

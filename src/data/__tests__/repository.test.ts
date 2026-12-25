@@ -88,7 +88,7 @@ describe('createInitialState 初始状态', () => {
 
     const state = createInitialState(FIXED_NOW)
     expect(state).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       updatedAt: FIXED_NOW,
       settings: {
         displayMode: 'both',
@@ -156,7 +156,7 @@ describe('normalizeState 规范化', () => {
   })
 
   it('schemaVersion 不匹配回退初始状态', () => {
-    expect(normalizeState({ schemaVersion: 2 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
+    expect(normalizeState({ schemaVersion: 3 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({ schemaVersion: '1' }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({ schemaVersion: 0 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({}, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
@@ -164,11 +164,12 @@ describe('normalizeState 规范化', () => {
 
   it('最小合法对象补全全部默认值', () => {
     expect(normalizeState({ schemaVersion: 1 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
+    expect(normalizeState({ schemaVersion: 2 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
   })
 
   it('保留合法字段并补全缺失的模块统计', () => {
     const raw = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       updatedAt: FIXED_NOW - 500,
       settings: {
         displayMode: 'letter',
@@ -188,7 +189,7 @@ describe('normalizeState 规范化', () => {
 
     const normalized = normalizeState(raw, FIXED_NOW)
     expect(normalized).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       updatedAt: FIXED_NOW - 500,
       settings: {
         displayMode: 'letter',
@@ -211,10 +212,43 @@ describe('normalizeState 规范化', () => {
     })
   })
 
+  it('旧版 schemaVersion 1 按历史重建被膨胀的统计并升级到 2', () => {
+    const raw = {
+      schemaVersion: 1,
+      updatedAt: FIXED_NOW,
+      settings: DEFAULT_SETTINGS,
+      mistakes: [],
+      history: [
+        makeRecord(1),
+        makeRecord(2),
+        { ...makeRecord(3), correct: false },
+      ],
+      totals: {
+        answered: 50000,
+        correct: 40000,
+        byModule: { 'note-reading': { answered: 50000, correct: 40000 } },
+        daily: { '2026-12-22': { answered: 50000, correct: 40000 } },
+      },
+    }
+
+    const normalized = normalizeState(raw, FIXED_NOW)
+    expect(normalized.schemaVersion).toBe(2)
+    expect(normalized.totals).toEqual({
+      answered: 3,
+      correct: 2,
+      byModule: {
+        'note-reading': { answered: 3, correct: 2 },
+        'interval-id': { answered: 0, correct: 0 },
+        'chord-id': { answered: 0, correct: 0 },
+      },
+      daily: { '2026-12-22': { answered: 3, correct: 2 } },
+    })
+  })
+
   it('字段类型错误时回退默认值', () => {
     const normalized = normalizeState(
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         updatedAt: 'yesterday',
         settings: {
           displayMode: 'weird',
@@ -234,7 +268,7 @@ describe('normalizeState 规范化', () => {
   it('部分字段缺失或非法时局部补全，并过滤非法条目', () => {
     const normalized = normalizeState(
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         settings: { dailyGoal: 0 },
         mistakes: [makeMistake(), { questionKey: 1 }, null],
         history: [makeRecord(1), null, { id: 'bad' }, makeRecord(2)],
@@ -297,7 +331,7 @@ describe('createMemoryRepository 内存仓库', () => {
   it('默认加载初始状态', () => {
     const repo = createMemoryRepository()
     const loaded = repo.load()
-    expect(loaded.schemaVersion).toBe(1)
+    expect(loaded.schemaVersion).toBe(2)
     expect(loaded.settings).toEqual(DEFAULT_SETTINGS)
     expect(loaded.totals.answered).toBe(0)
     expect(loaded.mistakes).toEqual([])
@@ -372,7 +406,7 @@ describe('createLocalStorageRepository 本地存储仓库', () => {
 
   it('schemaVersion 不匹配时回退初始状态', () => {
     const storage = createFakeStorage({
-      [STORAGE_KEY]: JSON.stringify({ schemaVersion: 2, settings: { dailyGoal: 99 } }),
+      [STORAGE_KEY]: JSON.stringify({ schemaVersion: 3, settings: { dailyGoal: 99 } }),
     })
     const loaded = createLocalStorageRepository(storage).load()
     expect(loaded).toEqual(createInitialState(loaded.updatedAt))

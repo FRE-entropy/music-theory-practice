@@ -91,7 +91,7 @@ describe('recordAnswer 记录作答', () => {
     const next = answer(initial, qC4, 'C', now, 'practice', 1234.6)
 
     expect(next).not.toBe(initial)
-    expect(next.schemaVersion).toBe(1)
+    expect(next.schemaVersion).toBe(2)
     expect(next.updatedAt).toBe(now)
     expect(next.settings).toEqual(initial.settings)
 

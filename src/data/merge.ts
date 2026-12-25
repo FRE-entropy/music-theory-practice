@@ -141,27 +141,35 @@ function countRecords(records: AnswerRecord[]): RecordCounts {
   return counts
 }
 
-/** 逐项取较大的计数对 */
-function maxPair(a: CountPair, b: CountPair): CountPair {
-  return {
-    answered: Math.max(a.answered, b.answered),
-    correct: Math.max(a.correct, b.correct),
+/** 取两个计数对中较大的一组（先比较答题数，再比较正确数） */
+function pickLargerPair(a: CountPair, b: CountPair): CountPair {
+  if (a.answered !== b.answered) return a.answered > b.answered ? a : b
+  return a.correct >= b.correct ? a : b
+}
+
+/** 历史记录中最早的作答时间；历史为空时返回 -Infinity，表示全部记录都视为新增 */
+function historyAnchor(history: AnswerRecord[]): number {
+  let anchor = Number.POSITIVE_INFINITY
+  for (const record of history) {
+    if (record.answeredAt < anchor) anchor = record.answeredAt
   }
+  return Number.isFinite(anchor) ? anchor : Number.NEGATIVE_INFINITY
 }
 
 /**
  * 合并累计统计：
- * 本地累计 + 仅云端有的历史记录数，与云端累计 + 仅本地有的历史记录数取较大值。
- * 这样既能把两端新增的答题计入，又能在重复合并同一份数据时保持幂等。
+ * 在各自累计值的基础上，加上另一端历史中“确实未被自己计入”的记录。
+ * 由于历史只保留最近 1000 条，另一端的旧记录可能已被自己计入但被历史截断丢弃，
+ * 因此只统计不早于自己历史窗口起点的记录，避免重复累加导致统计成倍膨胀。
  */
 function mergeTotals(
   local: PracticeState,
   remote: PracticeState,
-  localOnly: AnswerRecord[],
-  remoteOnly: AnswerRecord[],
+  remoteExtraForLocal: AnswerRecord[],
+  localExtraForRemote: AnswerRecord[],
 ): PracticeState['totals'] {
-  const localExtra = countRecords(localOnly)
-  const remoteExtra = countRecords(remoteOnly)
+  const remoteExtra = countRecords(remoteExtraForLocal)
+  const localExtra = countRecords(localExtraForRemote)
 
   const mergeBucket = (
     localValue: CountPair | undefined,
@@ -173,7 +181,7 @@ function mergeTotals(
     const r = remoteValue ?? { answered: 0, correct: 0 }
     const le = localExtraValue ?? { answered: 0, correct: 0 }
     const re = remoteExtraValue ?? { answered: 0, correct: 0 }
-    return maxPair(
+    return pickLargerPair(
       { answered: l.answered + re.answered, correct: l.correct + re.correct },
       { answered: r.answered + le.answered, correct: r.correct + le.correct },
     )
@@ -221,7 +229,7 @@ function mergeTotals(
 
 /**
  * 合并本地与云端练习状态，返回全新的合并结果（不修改入参）。
- * 合并结果对同一份数据重复合并保持稳定（幂等）。
+ * 合并结果对同一份数据重复合并保持稳定（幂等），且不会因历史截断重复累计统计。
  */
 export function mergeStates(local: PracticeState, remote: PracticeState): PracticeState {
   const localIds = new Set(local.history.map((record) => record.id))
@@ -229,14 +237,20 @@ export function mergeStates(local: PracticeState, remote: PracticeState): Practi
   const localOnly = local.history.filter((record) => !remoteIds.has(record.id))
   const remoteOnly = remote.history.filter((record) => !localIds.has(record.id))
 
+  // 只把不早于对端历史窗口起点的记录视为对端尚未计入的新增记录
+  const anchorLocal = historyAnchor(local.history)
+  const anchorRemote = historyAnchor(remote.history)
+  const remoteExtraForLocal = remoteOnly.filter((record) => record.answeredAt >= anchorLocal)
+  const localExtraForRemote = localOnly.filter((record) => record.answeredAt >= anchorRemote)
+
   const history = mergeHistory(local.history, remote.history)
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: Math.max(local.updatedAt, remote.updatedAt),
     settings: mergeSettings(local, remote),
     mistakes: mergeMistakes(local.mistakes, remote.mistakes, history),
     history,
-    totals: mergeTotals(local, remote, localOnly, remoteOnly),
+    totals: mergeTotals(local, remote, remoteExtraForLocal, localExtraForRemote),
   }
 }
