@@ -6,7 +6,7 @@ import type {
   PracticeState,
   Settings,
 } from '../../core/types'
-import { createInitialState } from '../repository'
+import { createInitialState, normalizeState } from '../repository'
 import { HISTORY_LIMIT, formatDateKey } from '../progress'
 import { mergeStates } from '../merge'
 
@@ -106,6 +106,25 @@ function makeState(options: {
 }
 
 describe('mergeStates', () => {
+  it('含和弦模块的同步反复规范化与合并不会放大今日统计', () => {
+    const local = makeState({
+      history: [
+        record('c1', 'chord-id', true, T0),
+        record('c2', 'chord-id', false, T0 + HOUR),
+      ],
+    })
+    let current = local
+    let remote = normalizeState(JSON.parse(JSON.stringify(local)))
+    for (let i = 0; i < 5; i++) {
+      current = mergeStates(current, normalizeState(JSON.parse(JSON.stringify(remote))))
+      remote = normalizeState(JSON.parse(JSON.stringify(current)))
+    }
+    const dateKey = formatDateKey(new Date(T0))
+    expect(current.totals.daily[dateKey]).toEqual({ answered: 2, correct: 1 })
+    expect(current.totals.answered).toBe(2)
+    expect(current.totals.byModule['chord-id']).toEqual({ answered: 2, correct: 1 })
+  })
+
   it('合并两端历史记录，并按两端新增记录累计统计', () => {
     const local = makeState({
       history: [

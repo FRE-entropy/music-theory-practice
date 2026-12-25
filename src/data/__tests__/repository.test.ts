@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AnswerRecord, MistakeItem, NoteReadingQuestion } from '../../core/types'
+import type { AnswerRecord, ChordQuestion, MistakeItem, NoteReadingQuestion } from '../../core/types'
 import { questionKey } from '../../core/generator'
 import { createInitialState, DEFAULT_SETTINGS, normalizeState, STORAGE_KEY } from '../repository'
 import { createLocalStorageRepository } from '../localStorageRepository'
@@ -32,6 +32,23 @@ function makeRecord(index: number): AnswerRecord {
     responseMs: 500,
     source: 'practice',
   }
+}
+
+/** 和弦题夹具 */
+const chordQuestion: ChordQuestion = {
+  module: 'chord-id',
+  difficulty: 'basic',
+  mode: 'staff',
+  clef: 'treble',
+  notes: [
+    { letter: 'C', accidental: 0, octave: 4 },
+    { letter: 'E', accidental: 0, octave: 4 },
+    { letter: 'G', accidental: 0, octave: 4 },
+  ],
+  quality: 'major',
+  inversion: 0,
+  options: ['major', 'minor'],
+  correctAnswer: 'major',
 }
 
 /** 构造合法错题条目 */
@@ -88,7 +105,7 @@ describe('createInitialState 初始状态', () => {
 
     const state = createInitialState(FIXED_NOW)
     expect(state).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       updatedAt: FIXED_NOW,
       settings: {
         displayMode: 'both',
@@ -156,7 +173,7 @@ describe('normalizeState 规范化', () => {
   })
 
   it('schemaVersion 不匹配回退初始状态', () => {
-    expect(normalizeState({ schemaVersion: 3 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
+    expect(normalizeState({ schemaVersion: 4 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({ schemaVersion: '1' }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({ schemaVersion: 0 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({}, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
@@ -165,11 +182,12 @@ describe('normalizeState 规范化', () => {
   it('最小合法对象补全全部默认值', () => {
     expect(normalizeState({ schemaVersion: 1 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
     expect(normalizeState({ schemaVersion: 2 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
+    expect(normalizeState({ schemaVersion: 3 }, FIXED_NOW)).toEqual(createInitialState(FIXED_NOW))
   })
 
   it('保留合法字段并补全缺失的模块统计', () => {
     const raw = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       updatedAt: FIXED_NOW - 500,
       settings: {
         displayMode: 'letter',
@@ -189,7 +207,7 @@ describe('normalizeState 规范化', () => {
 
     const normalized = normalizeState(raw, FIXED_NOW)
     expect(normalized).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       updatedAt: FIXED_NOW - 500,
       settings: {
         displayMode: 'letter',
@@ -212,7 +230,7 @@ describe('normalizeState 规范化', () => {
     })
   })
 
-  it('旧版 schemaVersion 1 按历史重建被膨胀的统计并升级到 2', () => {
+  it('旧版 schemaVersion 1 按历史重建被膨胀的统计并升级到 3', () => {
     const raw = {
       schemaVersion: 1,
       updatedAt: FIXED_NOW,
@@ -232,7 +250,7 @@ describe('normalizeState 规范化', () => {
     }
 
     const normalized = normalizeState(raw, FIXED_NOW)
-    expect(normalized.schemaVersion).toBe(2)
+    expect(normalized.schemaVersion).toBe(3)
     expect(normalized.totals).toEqual({
       answered: 3,
       correct: 2,
@@ -245,10 +263,70 @@ describe('normalizeState 规范化', () => {
     })
   })
 
+  it('旧版 schemaVersion 2 按历史重建被膨胀的统计并升级到 3', () => {
+    const raw = {
+      schemaVersion: 2,
+      updatedAt: FIXED_NOW,
+      settings: DEFAULT_SETTINGS,
+      mistakes: [],
+      history: [makeRecord(1), makeRecord(2)],
+      totals: {
+        answered: 30000,
+        correct: 20000,
+        byModule: { 'note-reading': { answered: 30000, correct: 20000 } },
+        daily: { '2026-12-22': { answered: 30000, correct: 20000 } },
+      },
+    }
+
+    const normalized = normalizeState(raw, FIXED_NOW)
+    expect(normalized.schemaVersion).toBe(3)
+    expect(normalized.totals.answered).toBe(2)
+    expect(normalized.totals.daily['2026-12-22']).toEqual({ answered: 2, correct: 2 })
+  })
+
+  it('保留和弦模块的历史记录与错题，不因规范化丢失', () => {
+    const chordKey = questionKey(chordQuestion)
+    const chordRecord: AnswerRecord = {
+      ...makeRecord(1),
+      id: 'chord-1',
+      moduleId: 'chord-id',
+      questionKey: chordKey,
+    }
+    const chordMistake: MistakeItem = {
+      questionKey: chordKey,
+      moduleId: 'chord-id',
+      difficulty: 'basic',
+      question: chordQuestion,
+      wrongCount: 1,
+      firstWrongAt: FIXED_NOW,
+      lastWrongAt: FIXED_NOW,
+    }
+    const normalized = normalizeState(
+      {
+        schemaVersion: 3,
+        updatedAt: FIXED_NOW,
+        settings: DEFAULT_SETTINGS,
+        mistakes: [chordMistake],
+        history: [chordRecord],
+        totals: {
+          answered: 1,
+          correct: 1,
+          byModule: { 'chord-id': { answered: 1, correct: 1 } },
+          daily: { '2026-12-22': { answered: 1, correct: 1 } },
+        },
+      },
+      FIXED_NOW,
+    )
+
+    expect(normalized.history).toHaveLength(1)
+    expect(normalized.mistakes).toHaveLength(1)
+    expect(normalized.totals.byModule['chord-id']).toEqual({ answered: 1, correct: 1 })
+  })
+
   it('字段类型错误时回退默认值', () => {
     const normalized = normalizeState(
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
         updatedAt: 'yesterday',
         settings: {
           displayMode: 'weird',
@@ -268,7 +346,7 @@ describe('normalizeState 规范化', () => {
   it('部分字段缺失或非法时局部补全，并过滤非法条目', () => {
     const normalized = normalizeState(
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
         settings: { dailyGoal: 0 },
         mistakes: [makeMistake(), { questionKey: 1 }, null],
         history: [makeRecord(1), null, { id: 'bad' }, makeRecord(2)],
@@ -331,7 +409,7 @@ describe('createMemoryRepository 内存仓库', () => {
   it('默认加载初始状态', () => {
     const repo = createMemoryRepository()
     const loaded = repo.load()
-    expect(loaded.schemaVersion).toBe(2)
+    expect(loaded.schemaVersion).toBe(3)
     expect(loaded.settings).toEqual(DEFAULT_SETTINGS)
     expect(loaded.totals.answered).toBe(0)
     expect(loaded.mistakes).toEqual([])
@@ -406,7 +484,7 @@ describe('createLocalStorageRepository 本地存储仓库', () => {
 
   it('schemaVersion 不匹配时回退初始状态', () => {
     const storage = createFakeStorage({
-      [STORAGE_KEY]: JSON.stringify({ schemaVersion: 3, settings: { dailyGoal: 99 } }),
+      [STORAGE_KEY]: JSON.stringify({ schemaVersion: 4, settings: { dailyGoal: 99 } }),
     })
     const loaded = createLocalStorageRepository(storage).load()
     expect(loaded).toEqual(createInitialState(loaded.updatedAt))

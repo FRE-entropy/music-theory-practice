@@ -149,7 +149,7 @@ export interface DailyTotals {
 
 /** 本地持久化的练习状态 */
 export interface PracticeState {
-  schemaVersion: 2
+  schemaVersion: 3
   updatedAt: number
   settings: Settings
   mistakes: MistakeItem[]

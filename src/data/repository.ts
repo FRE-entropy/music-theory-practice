@@ -31,7 +31,7 @@ export interface PracticeRepository {
 /** 创建全新的初始练习状态（每次返回独立对象，避免共享引用） */
 export function createInitialState(now?: number): PracticeState {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: now ?? Date.now(),
     settings: { ...DEFAULT_SETTINGS },
     mistakes: [],
@@ -56,7 +56,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** 是否为合法模块标识 */
 function isModuleId(value: unknown): value is ModuleId {
-  return value === 'note-reading' || value === 'interval-id'
+  return value === 'note-reading' || value === 'interval-id' || value === 'chord-id'
 }
 
 /** 是否为合法难度等级 */
@@ -172,11 +172,14 @@ function countHistoryTotals(history: AnswerRecord[]): PracticeState['totals'] {
  * 规范化从存储读出的未知数据：
  * 明显不合法（非对象、schemaVersion 不匹配）时返回初始状态，
  * 其余字段缺失或类型错误时按默认值补全。
- * 旧版 schemaVersion 1 的统计可能因历史截断在同步合并时膨胀，
- * 这里按保留的历史记录重建统计并升级到 schemaVersion 2。
+ * 旧版 schemaVersion 1/2 的统计可能因历史截断或和弦记录丢失在同步合并时膨胀，
+ * 这里按保留的历史记录重建统计并升级到 schemaVersion 3。
  */
 export function normalizeState(raw: unknown, now?: number): PracticeState {
-  if (!isRecord(raw) || (raw.schemaVersion !== 1 && raw.schemaVersion !== 2)) {
+  if (
+    !isRecord(raw) ||
+    (raw.schemaVersion !== 1 && raw.schemaVersion !== 2 && raw.schemaVersion !== 3)
+  ) {
     return createInitialState(now)
   }
 
@@ -193,9 +196,9 @@ export function normalizeState(raw: unknown, now?: number): PracticeState {
       : now ?? Date.now()
   const settings = normalizeSettings(raw.settings)
 
-  if (raw.schemaVersion === 1) {
+  if (raw.schemaVersion !== 3) {
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       updatedAt,
       settings,
       mistakes,
@@ -205,7 +208,7 @@ export function normalizeState(raw: unknown, now?: number): PracticeState {
   }
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt,
     settings,
     mistakes,

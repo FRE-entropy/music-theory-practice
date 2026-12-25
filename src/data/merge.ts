@@ -246,7 +246,7 @@ export function mergeStates(local: PracticeState, remote: PracticeState): Practi
   const history = mergeHistory(local.history, remote.history)
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: Math.max(local.updatedAt, remote.updatedAt),
     settings: mergeSettings(local, remote),
     mistakes: mergeMistakes(local.mistakes, remote.mistakes, history),

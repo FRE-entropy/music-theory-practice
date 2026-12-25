@@ -18,7 +18,7 @@ import './App.css'
 /** 路由内容与布局：练习页为沉浸式流程，不显示底部导航 */
 function AppLayout(): ReactElement {
   const location = useLocation()
-  const showNav = location.pathname !== '/practice'
+  const showNav = location.pathname !== '/practice' && location.pathname !== '/custom'
 
   // 页面加载后在后台预下载钢琴采样，首次播放时无需等待网络
   useEffect(() => {
