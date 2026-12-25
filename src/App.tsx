@@ -15,6 +15,15 @@ import AccountPage from './pages/AccountPage'
 import CustomPracticePage from './pages/CustomPracticePage'
 import './App.css'
 
+/** 路由切换时回到页面顶部，避免从长页面进入练习页时停在底部 */
+function ScrollToTop(): null {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 /** 路由内容与布局：练习页为沉浸式流程，不显示底部导航 */
 function AppLayout(): ReactElement {
   const location = useLocation()
@@ -49,6 +58,7 @@ export default function App(): ReactElement {
     <AuthProvider>
       <PracticeProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <AppLayout />
         </BrowserRouter>
       </PracticeProvider>

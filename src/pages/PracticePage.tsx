@@ -692,9 +692,14 @@ export default function PracticePage(): ReactElement {
   const sequentialAudioLabel = isChord ? '分解播放' : '先后播放'
   const progressValue = index + (answered ? 1 : 0)
   const isLastQuestion = index >= total - 1
+  // 按选项数量选择移动端列数：少选项 2 列，中等 3 列，多选项 4 列，尽量一屏放下
+  const optionGridClass =
+    options.length <= 4 ? 'option-grid--2' : options.length <= 9 ? 'option-grid--3' : 'option-grid--4'
 
   return (
-    <div className="page practice-page practice-page--answering">
+    <div
+      className={`page practice-page practice-page--answering${answered ? ' is-answered' : ''}`}
+    >
       {/* 顶部栏 */}
       <header className="practice-topbar">
         <button type="button" className="practice-exit" onClick={handleExit} aria-label="退出练习，返回首页">
@@ -785,7 +790,7 @@ export default function PracticePage(): ReactElement {
       </section>
 
       {/* 选项区 */}
-      <div className="option-grid practice-options" role="group" aria-label="选项">
+      <div className={`option-grid practice-options ${optionGridClass}`} role="group" aria-label="选项">
         {options.map((option) => {
           const isCorrectOption = option === question.correctAnswer
           const isSelectedOption = option === selected

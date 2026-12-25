@@ -5,11 +5,150 @@
 
 /* 为底部固定操作栏预留滚动空间，避免最后的内容被遮挡 */
 .page.practice-page--answering {
-  padding-bottom: calc(230px + var(--safe-bottom));
+  min-height: 100dvh;
+  padding-bottom: calc(160px + var(--safe-bottom));
 }
 
 .page.practice-page--result {
   padding-bottom: calc(190px + var(--safe-bottom));
+}
+
+/* 移动端练习页：压缩间距与按钮高度，尽量一屏完成作答 */
+@media (max-width: 639px) {
+  .page.practice-page--answering {
+    min-height: 100dvh;
+    padding: calc(var(--space-2) + var(--safe-top)) var(--space-3)
+      calc(130px + var(--safe-bottom));
+    gap: var(--space-2);
+  }
+
+  .page.practice-page--answering:not(.is-answered) {
+    padding-bottom: var(--space-3);
+  }
+
+  .practice-topbar {
+    min-height: 34px;
+  }
+
+  .practice-exit {
+    min-height: 34px;
+    font-size: var(--font-size-xs);
+  }
+
+  .practice-topbar__name {
+    font-size: var(--font-size-sm);
+  }
+
+  .practice-topbar__counter {
+    font-size: var(--font-size-xs);
+  }
+
+  .practice-page .card.practice-question {
+    padding: var(--space-2) var(--space-3);
+    gap: 6px;
+  }
+
+  .practice-question__prompt {
+    font-size: var(--font-size-base);
+    line-height: 1.35;
+  }
+
+  .practice-question__stage {
+    min-height: 104px;
+    margin-top: 0;
+    padding: 6px;
+  }
+
+  .practice-question__stage > * {
+    max-width: 100%;
+  }
+
+  .practice-ear {
+    gap: var(--space-2);
+    padding: 2px 0;
+  }
+
+  .practice-ear__pulse {
+    width: 58px;
+    height: 58px;
+  }
+
+  .practice-ear__btn {
+    min-height: 38px;
+    padding: 0 var(--space-3);
+    font-size: var(--font-size-sm);
+    gap: 6px;
+  }
+
+  .practice-ear__hint {
+    font-size: var(--font-size-xs);
+  }
+
+  .practice-options {
+    margin-top: 0;
+    gap: 6px;
+  }
+
+  .practice-options.option-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .practice-options.option-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .practice-options.option-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .practice-option {
+    min-height: 40px;
+    padding: 4px;
+    gap: 2px;
+    border-width: 1px;
+    font-size: var(--font-size-sm);
+  }
+
+  .practice-option__label--long {
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+
+  .practice-option__mark {
+    font-size: var(--font-size-xs);
+  }
+
+  .practice-dock__inner {
+    gap: 6px;
+    padding: var(--space-2) var(--space-3) calc(var(--space-2) + var(--safe-bottom));
+  }
+
+  .practice-dock__title {
+    font-size: var(--font-size-sm);
+  }
+
+  .practice-dock__line {
+    font-size: var(--font-size-xs);
+  }
+
+  .practice-dock__actions {
+    gap: 6px;
+  }
+
+  .practice-dock__next {
+    flex-basis: 90px;
+    min-height: 40px;
+  }
+
+  .practice-audio-btn {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: var(--font-size-xs);
+  }
+
+  .practice-audio-btn--compact {
+    padding: 0 7px;
+  }
 }
 
 /* ---------- 空状态 ---------- */
