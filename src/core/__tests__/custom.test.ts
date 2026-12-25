@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ChordQuestion, IntervalQuestion, NoteReadingQuestion } from '../types'
-import { NATURAL_PITCH_CLASSES, pitchClassId, pitchToMidi } from '../notes'
+import { NATURAL_PITCH_CLASSES, PITCH_CLASS_OPTION_ORDER, pitchClassId, pitchToMidi } from '../notes'
+import { INTERVAL_IDS } from '../intervals'
+import { CHORD_QUALITIES } from '../chords'
 import {
   getCustomConfigError,
   getCustomQuestionDifficulty,
@@ -162,7 +164,7 @@ describe('自定义题目生成', () => {
       expect(midi).toBeGreaterThanOrEqual(43)
       expect(midi).toBeLessThanOrEqual(57)
       expect(NATURAL_PITCH_CLASSES).toContain(pitchClassId(q.pitch))
-      expect(q.options).toHaveLength(7)
+      expect(q.options).toEqual([...NATURAL_PITCH_CLASSES])
       expect(q.options).toContain(q.correctAnswer)
     }
 
@@ -184,7 +186,7 @@ describe('自定义题目生成', () => {
       expect(midi).toBeGreaterThanOrEqual(60)
       expect(midi).toBeLessThanOrEqual(84)
       if (q.pitch.accidental !== 0) hasAccidental = true
-      expect(q.options).toHaveLength(7)
+      expect(q.options).toEqual([...PITCH_CLASS_OPTION_ORDER])
       expect(q.options).toContain(q.correctAnswer)
     }
     expect(hasAccidental).toBe(true)
@@ -204,7 +206,7 @@ describe('自定义题目生成', () => {
       expect(q.mode).toBe('keyboard')
       expect(q.clef).toBeNull()
       expect(config.intervals).toContain(q.correctAnswer)
-      expect([...q.options].sort()).toEqual([...config.intervals].sort())
+      expect(q.options).toEqual(INTERVAL_IDS.filter((id) => config.intervals.includes(id)))
     }
 
     const staffConfig: IntervalCustomConfig = {
@@ -232,7 +234,7 @@ describe('自定义题目生成', () => {
     for (const q of questions) {
       expect(q.module).toBe('chord-id')
       expect(config.qualities).toContain(q.correctAnswer)
-      expect([...q.options].sort()).toEqual([...config.qualities].sort())
+      expect(q.options).toEqual(CHORD_QUALITIES.filter((quality) => config.qualities.includes(quality)))
       expect(config.inversions).toContain(q.inversion)
       if (q.quality !== 'dom7') {
         expect(q.inversion).toBe(0)

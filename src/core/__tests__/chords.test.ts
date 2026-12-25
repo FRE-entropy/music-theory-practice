@@ -100,7 +100,7 @@ describe('和弦识别题生成', () => {
       expect(q.difficulty).toBe(difficulty)
       expect(pool).toContain(q.correctAnswer)
       expect(q.quality).toBe(q.correctAnswer)
-      expect(q.options).toHaveLength(pool.length)
+      expect(q.options).toEqual([...pool])
       expect(new Set(q.options).size).toBe(pool.length)
       expect(q.options).toContain(q.correctAnswer)
       seenQualities.add(q.quality)

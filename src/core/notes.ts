@@ -27,6 +27,27 @@ export const ALLOWED_PITCH_CLASSES: readonly PitchClassId[] = [
   ...COMMON_ACCIDENTAL_PITCH_CLASSES,
 ]
 
+/** 选项展示的固定顺序：按音级排列，等音相邻，保证按钮位置稳定 */
+export const PITCH_CLASS_OPTION_ORDER: readonly PitchClassId[] = [
+  'C',
+  'C#',
+  'Db',
+  'D',
+  'D#',
+  'Eb',
+  'E',
+  'F',
+  'F#',
+  'Gb',
+  'G',
+  'G#',
+  'Ab',
+  'A',
+  'A#',
+  'Bb',
+  'B',
+]
+
 /** 固定唱名映射 */
 export const SOLFEGE: Record<Letter, string> = {
   C: 'do',

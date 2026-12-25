@@ -17,14 +17,16 @@ import type {
 import {
   ALLOWED_PITCH_CLASSES,
   NATURAL_PITCH_CLASSES,
+  PITCH_CLASS_OPTION_ORDER,
   parsePitchClassId,
   pitchClassId,
   pitchToMidi,
 } from './notes'
 import { staffPosition } from './staff'
-import { INTERVAL_POOLS, buildIntervalPitch, identifyInterval } from './intervals'
+import { INTERVAL_IDS, INTERVAL_POOLS, buildIntervalPitch, identifyInterval } from './intervals'
 import {
   CHORDS,
+  CHORD_QUALITIES,
   CHORD_QUALITY_POOLS,
   SEVENTH_INVERSIONS,
   TRIAD_INVERSIONS,
@@ -131,31 +133,9 @@ function enumerateNotePitches(difficulty: Difficulty, clef: Clef): Pitch[] {
   return enumerateNotePitchesInRange(minMidi, maxMidi, pitchClasses)
 }
 
-/** 生成 7 个互不相同的音名选项：自然音池或包含变化音的扩展池 */
-function buildNoteOptionsFromPool(
-  correctAnswer: PitchClassId,
-  includeAccidentals: boolean,
-  rng: () => number,
-): PitchClassId[] {
-  if (!includeAccidentals) {
-    // 仅自然音：7 个自然音名全部出现，随机排序
-    return shuffle(NATURAL_PITCH_CLASSES, rng)
-  }
-  // 含变化音：正确答案 + 从全部允许音名中随机抽取的 6 个不重复干扰项
-  const distractors = shuffle(
-    ALLOWED_PITCH_CLASSES.filter((id) => id !== correctAnswer),
-    rng,
-  ).slice(0, 6)
-  return shuffle([correctAnswer, ...distractors], rng)
-}
-
-/** 生成 7 个互不相同的音名选项，必含正确答案 */
-function buildNoteOptions(
-  difficulty: Difficulty,
-  correctAnswer: PitchClassId,
-  rng: () => number,
-): PitchClassId[] {
-  return buildNoteOptionsFromPool(correctAnswer, difficulty === 'advanced', rng)
+/** 生成固定顺序的音名选项：自然音 7 项或含变化音的 17 项 */
+function buildNoteOptions(includeAccidentals: boolean): PitchClassId[] {
+  return includeAccidentals ? [...PITCH_CLASS_OPTION_ORDER] : [...NATURAL_PITCH_CLASSES]
 }
 
 /** 生成一道音符认读题 */
@@ -174,7 +154,7 @@ export function generateNoteQuestion(
     difficulty,
     clef,
     pitch,
-    options: buildNoteOptions(difficulty, correctAnswer, rng),
+    options: buildNoteOptions(difficulty === 'advanced'),
     correctAnswer,
   }
 }
@@ -276,7 +256,7 @@ export function generateIntervalQuestion(
     clef: candidate.clef,
     lower: candidate.lower,
     upper: candidate.upper,
-    options: shuffle(INTERVAL_POOLS[difficulty], rng),
+    options: [...INTERVAL_POOLS[difficulty]],
     correctAnswer: candidate.intervalId,
   }
 }
@@ -385,7 +365,7 @@ export function generateChordQuestion(
     notes: candidate.notes,
     quality: candidate.quality,
     inversion: candidate.inversion,
-    options: shuffle(CHORD_QUALITY_POOLS[difficulty], rng),
+    options: [...CHORD_QUALITY_POOLS[difficulty]],
     correctAnswer: candidate.quality,
   }
 }
@@ -409,7 +389,7 @@ function generateCustomNoteQuestion(
     difficulty,
     clef,
     pitch,
-    options: buildNoteOptionsFromPool(correctAnswer, config.includeAccidentals, rng),
+    options: buildNoteOptions(config.includeAccidentals),
     correctAnswer,
   }
 }
@@ -448,7 +428,7 @@ function generateCustomIntervalQuestion(
     clef: candidate.clef,
     lower: candidate.lower,
     upper: candidate.upper,
-    options: shuffle(config.intervals, rng),
+    options: INTERVAL_IDS.filter((id) => config.intervals.includes(id)),
     correctAnswer: candidate.intervalId,
   }
 }
@@ -489,7 +469,7 @@ function generateCustomChordQuestion(
     notes: candidate.notes,
     quality: candidate.quality,
     inversion: candidate.inversion,
-    options: shuffle(config.qualities, rng),
+    options: CHORD_QUALITIES.filter((quality) => config.qualities.includes(quality)),
     correctAnswer: candidate.quality,
   }
 }

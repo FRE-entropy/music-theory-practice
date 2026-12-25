@@ -7,7 +7,7 @@ import type {
   MistakeItem,
   NoteReadingQuestion,
 } from '../types'
-import { ALLOWED_PITCH_CLASSES, NATURAL_PITCH_CLASSES, pitchClassId, pitchToMidi } from '../notes'
+import { ALLOWED_PITCH_CLASSES, NATURAL_PITCH_CLASSES, PITCH_CLASS_OPTION_ORDER, pitchClassId, pitchToMidi } from '../notes'
 import { staffPosition } from '../staff'
 import { INTERVALS, INTERVAL_POOLS, identifyInterval, intervalSemitones } from '../intervals'
 import {
@@ -101,18 +101,14 @@ describe('音符认读题生成', () => {
         expect(NATURAL_PITCH_CLASSES).toContain(correct)
       }
 
-      // 选项：7 个互不相同且包含正确答案
-      expect(q.options).toHaveLength(7)
-      expect(new Set(q.options).size).toBe(7)
-      expect(q.options).toContain(q.correctAnswer)
+      // 选项固定顺序：入门/进阶为 7 个自然音，挑战为全部 17 个常见音名
       if (difficulty === 'advanced') {
-        for (const option of q.options) {
-          expect(ALLOWED_PITCH_CLASSES).toContain(option)
-        }
+        expect(q.options).toEqual([...PITCH_CLASS_OPTION_ORDER])
       } else {
-        // 入门与进阶：7 个自然音名全部出现
-        expect([...q.options].sort()).toEqual([...NATURAL_PITCH_CLASSES].sort())
+        expect(q.options).toEqual([...NATURAL_PITCH_CLASSES])
       }
+      expect(new Set(q.options).size).toBe(q.options.length)
+      expect(q.options).toContain(q.correctAnswer)
     }
 
     // 两个谱号都出现，且每个谱号都能取到音域上下边界
@@ -153,7 +149,6 @@ describe('音程识别题生成', () => {
     const seenIntervals = new Set<IntervalId>()
     const seenModes = new Set<'staff' | 'keyboard'>()
     const seenClefs = new Set<Clef>()
-    let hasShuffledOptions = false
     let hasAccidental = false
 
     for (let i = 0; i < 300; i++) {
@@ -169,12 +164,10 @@ describe('音程识别题生成', () => {
       expect(identifyInterval(q.lower, q.upper)).toBe(q.correctAnswer)
       expect(intervalSemitones(q.lower, q.upper)).toBe(INTERVALS[q.correctAnswer].semitones)
 
-      // 选项集合等于该难度音程池，且已打乱
-      expect(q.options).toHaveLength(pool.length)
+      // 选项集合等于该难度音程池，且保持固定顺序
+      expect(q.options).toEqual([...pool])
       expect(new Set(q.options).size).toBe(pool.length)
-      expect([...q.options].sort()).toEqual([...pool].sort())
       expect(q.options).toContain(q.correctAnswer)
-      if (q.options.join(',') !== pool.join(',')) hasShuffledOptions = true
 
       // 题型规则
       seenModes.add(q.mode)
@@ -218,7 +211,7 @@ describe('音程识别题生成', () => {
     // 音程池内所有音程都出现过
     expect(seenIntervals.size).toBe(pool.length)
     // 选项确实经过打乱
-    expect(hasShuffledOptions).toBe(true)
+
 
     if (difficulty === 'basic') {
       expect([...seenModes]).toEqual(['staff'])
