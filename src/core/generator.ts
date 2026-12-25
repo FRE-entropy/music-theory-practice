@@ -30,6 +30,13 @@ import {
   TRIAD_INVERSIONS,
   buildChordPitches,
 } from './chords'
+import type {
+  ChordCustomConfig,
+  CustomConfig,
+  IntervalCustomConfig,
+  NoteCustomConfig,
+} from './custom'
+import { getCustomQuestionDifficulty } from './custom'
 
 /** 可选谱号列表 */
 const CLEFS: readonly Clef[] = ['treble', 'bass']
@@ -93,11 +100,12 @@ export function questionKey(question: Question): string {
   return `chord-id|${question.difficulty}|${question.mode}|${question.clef ?? 'none'}|${question.quality}|${question.inversion}|${notesKey}`
 }
 
-/** 枚举指定难度与谱号音域内的全部合法音高 */
-function enumerateNotePitches(difficulty: Difficulty, clef: Clef): Pitch[] {
-  const [minMidi, maxMidi] = NOTE_RANGES[difficulty][clef]
-  // 入门与进阶仅自然音；挑战允许全部 17 个常见音名
-  const pitchClasses = difficulty === 'advanced' ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+/** 枚举指定谱号、MIDI 音域与音名集合内的全部合法音高 */
+function enumerateNotePitchesInRange(
+  minMidi: number,
+  maxMidi: number,
+  pitchClasses: readonly PitchClassId[],
+): Pitch[] {
   const pitches: Pitch[] = []
 
   for (const id of pitchClasses) {
@@ -115,22 +123,39 @@ function enumerateNotePitches(difficulty: Difficulty, clef: Clef): Pitch[] {
   return pitches
 }
 
+/** 枚举指定难度与谱号音域内的全部合法音高 */
+function enumerateNotePitches(difficulty: Difficulty, clef: Clef): Pitch[] {
+  const [minMidi, maxMidi] = NOTE_RANGES[difficulty][clef]
+  // 入门与进阶仅自然音；挑战允许全部 17 个常见音名
+  const pitchClasses = difficulty === 'advanced' ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+  return enumerateNotePitchesInRange(minMidi, maxMidi, pitchClasses)
+}
+
+/** 生成 7 个互不相同的音名选项：自然音池或包含变化音的扩展池 */
+function buildNoteOptionsFromPool(
+  correctAnswer: PitchClassId,
+  includeAccidentals: boolean,
+  rng: () => number,
+): PitchClassId[] {
+  if (!includeAccidentals) {
+    // 仅自然音：7 个自然音名全部出现，随机排序
+    return shuffle(NATURAL_PITCH_CLASSES, rng)
+  }
+  // 含变化音：正确答案 + 从全部允许音名中随机抽取的 6 个不重复干扰项
+  const distractors = shuffle(
+    ALLOWED_PITCH_CLASSES.filter((id) => id !== correctAnswer),
+    rng,
+  ).slice(0, 6)
+  return shuffle([correctAnswer, ...distractors], rng)
+}
+
 /** 生成 7 个互不相同的音名选项，必含正确答案 */
 function buildNoteOptions(
   difficulty: Difficulty,
   correctAnswer: PitchClassId,
   rng: () => number,
 ): PitchClassId[] {
-  if (difficulty !== 'advanced') {
-    // 入门与进阶：7 个自然音名全部出现，随机排序
-    return shuffle(NATURAL_PITCH_CLASSES, rng)
-  }
-  // 挑战：正确答案 + 从全部允许音名中随机抽取的 6 个不重复干扰项
-  const distractors = shuffle(
-    ALLOWED_PITCH_CLASSES.filter((id) => id !== correctAnswer),
-    rng,
-  ).slice(0, 6)
-  return shuffle([correctAnswer, ...distractors], rng)
+  return buildNoteOptionsFromPool(correctAnswer, difficulty === 'advanced', rng)
 }
 
 /** 生成一道音符认读题 */
@@ -159,20 +184,22 @@ interface IntervalCandidate {
   lower: Pitch
   upper: Pitch
   intervalId: IntervalId
+  mode: 'staff' | 'keyboard'
   clef: Clef | null
 }
 
-/** 枚举指定难度、题型与谱号下的全部合法音程组合 */
-function enumerateIntervalCandidates(
-  difficulty: Difficulty,
+/** 枚举指定音程池、变音范围、题型与谱号下的全部合法音程组合 */
+function enumerateIntervalCandidatesFor(
+  pool: readonly IntervalId[],
+  includeAccidentals: boolean,
   mode: 'staff' | 'keyboard',
   clef: Clef | null,
 ): IntervalCandidate[] {
-  const pool = INTERVAL_POOLS[difficulty]
-  const isAdvanced = difficulty === 'advanced'
-  // 入门与进阶两音都必须为自然音；挑战两音音名需在允许集合内
-  const allowedPitchClasses = isAdvanced ? ALLOWED_PITCH_CLASS_SET : NATURAL_PITCH_CLASS_SET
-  const rootPitchClasses = isAdvanced ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+  // 不含变化音时两音都必须为自然音；含变化音时两音音名需在允许集合内
+  const allowedPitchClasses = includeAccidentals
+    ? ALLOWED_PITCH_CLASS_SET
+    : NATURAL_PITCH_CLASS_SET
+  const rootPitchClasses = includeAccidentals ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
   // 五线谱题根音八度取 3 或 4；键盘题根音固定第 4 八度
   const rootOctaves = mode === 'keyboard' ? [4] : [3, 4]
   const candidates: IntervalCandidate[] = []
@@ -208,12 +235,26 @@ function enumerateIntervalCandidates(
           if (upperPosition < STAFF_MIN_POSITION || upperPosition > STAFF_MAX_POSITION) continue
         }
 
-        candidates.push({ lower, upper, intervalId, clef })
+        candidates.push({ lower, upper, intervalId, mode, clef })
       }
     }
   }
 
   return candidates
+}
+
+/** 枚举指定难度、题型与谱号下的全部合法音程组合 */
+function enumerateIntervalCandidates(
+  difficulty: Difficulty,
+  mode: 'staff' | 'keyboard',
+  clef: Clef | null,
+): IntervalCandidate[] {
+  return enumerateIntervalCandidatesFor(
+    INTERVAL_POOLS[difficulty],
+    difficulty === 'advanced',
+    mode,
+    clef,
+  )
 }
 
 /** 生成一道音程识别题 */
@@ -245,26 +286,25 @@ interface ChordCandidate {
   notes: Pitch[]
   quality: ChordQualityId
   inversion: ChordInversion
+  mode: 'staff' | 'keyboard'
   clef: Clef | null
 }
 
-/** 枚举指定难度、题型与谱号下的全部合法和弦组合 */
-function enumerateChordCandidates(
-  difficulty: Difficulty,
+/** 枚举指定和弦性质、转位、变音范围、题型与谱号下的全部合法和弦组合 */
+function enumerateChordCandidatesFor(
+  qualities: readonly ChordQualityId[],
+  inversions: readonly ChordInversion[],
+  includeAccidentals: boolean,
   mode: 'staff' | 'keyboard',
   clef: Clef | null,
 ): ChordCandidate[] {
-  const qualities = CHORD_QUALITY_POOLS[difficulty]
-  // 入门与进阶仅自然音根音；挑战允许全部常见音名
-  const rootPitchClasses = difficulty === 'advanced' ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+  // 不含变化音时仅自然音根音；含变化音时允许全部常见音名
+  const rootPitchClasses = includeAccidentals ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
   // 五线谱题根音八度取 3 或 4；键盘题根音固定第 4 八度
   const rootOctaves = mode === 'keyboard' ? [4] : [3, 4]
   const candidates: ChordCandidate[] = []
 
   for (const quality of qualities) {
-    const inversions = CHORDS[quality].isSeventh
-      ? SEVENTH_INVERSIONS[difficulty]
-      : TRIAD_INVERSIONS[difficulty]
     for (const rootId of rootPitchClasses) {
       const { letter, accidental } = parsePitchClassId(rootId)
       for (const octave of rootOctaves) {
@@ -292,12 +332,37 @@ function enumerateChordCandidates(
             if (!inRange) continue
           }
 
-          candidates.push({ notes, quality, inversion, clef })
+          candidates.push({ notes, quality, inversion, mode, clef })
         }
       }
     }
   }
 
+  return candidates
+}
+
+/** 枚举指定难度、题型与谱号下的全部合法和弦组合 */
+function enumerateChordCandidates(
+  difficulty: Difficulty,
+  mode: 'staff' | 'keyboard',
+  clef: Clef | null,
+): ChordCandidate[] {
+  const qualities = CHORD_QUALITY_POOLS[difficulty]
+  const candidates: ChordCandidate[] = []
+  for (const quality of qualities) {
+    const inversions = CHORDS[quality].isSeventh
+      ? SEVENTH_INVERSIONS[difficulty]
+      : TRIAD_INVERSIONS[difficulty]
+    candidates.push(
+      ...enumerateChordCandidatesFor(
+        [quality],
+        inversions,
+        difficulty === 'advanced',
+        mode,
+        clef,
+      ),
+    )
+  }
   return candidates
 }
 
@@ -325,6 +390,110 @@ export function generateChordQuestion(
   }
 }
 
+/** 生成一道自定义音符认读题 */
+function generateCustomNoteQuestion(
+  config: NoteCustomConfig,
+  rng: () => number,
+): NoteReadingQuestion {
+  const difficulty = getCustomQuestionDifficulty(config)
+  const clef = pickOne(config.clefs, rng)
+  const range = config.range === 'basic' ? NOTE_RANGES.basic : NOTE_RANGES.intermediate
+  const [minMidi, maxMidi] = range[clef]
+  const pitchClasses = config.includeAccidentals ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+  const candidates = enumerateNotePitchesInRange(minMidi, maxMidi, pitchClasses)
+  const pitch = pickOne(candidates, rng)
+  const correctAnswer = pitchClassId(pitch)
+
+  return {
+    module: 'note-reading',
+    difficulty,
+    clef,
+    pitch,
+    options: buildNoteOptionsFromPool(correctAnswer, config.includeAccidentals, rng),
+    correctAnswer,
+  }
+}
+
+/** 枚举自定义音程配置在所选题型、谱号下的全部合法候选 */
+function enumerateCustomIntervalCandidates(config: IntervalCustomConfig): IntervalCandidate[] {
+  const candidates: IntervalCandidate[] = []
+  for (const mode of config.modes) {
+    const clefs: readonly (Clef | null)[] = mode === 'staff' ? config.clefs : [null]
+    for (const clef of clefs) {
+      candidates.push(
+        ...enumerateIntervalCandidatesFor(
+          config.intervals,
+          config.includeAccidentals,
+          mode,
+          clef,
+        ),
+      )
+    }
+  }
+  return candidates
+}
+
+/** 生成一道自定义音程识别题 */
+function generateCustomIntervalQuestion(
+  config: IntervalCustomConfig,
+  rng: () => number,
+): IntervalQuestion {
+  const difficulty = getCustomQuestionDifficulty(config)
+  const candidate = pickOne(enumerateCustomIntervalCandidates(config), rng)
+
+  return {
+    module: 'interval-id',
+    difficulty,
+    mode: candidate.mode,
+    clef: candidate.clef,
+    lower: candidate.lower,
+    upper: candidate.upper,
+    options: shuffle(config.intervals, rng),
+    correctAnswer: candidate.intervalId,
+  }
+}
+
+/** 枚举自定义和弦配置在所选题型、谱号下的全部合法候选 */
+function enumerateCustomChordCandidates(config: ChordCustomConfig): ChordCandidate[] {
+  const candidates: ChordCandidate[] = []
+  for (const mode of config.modes) {
+    const clefs: readonly (Clef | null)[] = mode === 'staff' ? config.clefs : [null]
+    for (const clef of clefs) {
+      candidates.push(
+        ...enumerateChordCandidatesFor(
+          config.qualities,
+          config.inversions,
+          config.includeAccidentals,
+          mode,
+          clef,
+        ),
+      )
+    }
+  }
+  return candidates
+}
+
+/** 生成一道自定义和弦识别题 */
+function generateCustomChordQuestion(
+  config: ChordCustomConfig,
+  rng: () => number,
+): ChordQuestion {
+  const difficulty = getCustomQuestionDifficulty(config)
+  const candidate = pickOne(enumerateCustomChordCandidates(config), rng)
+
+  return {
+    module: 'chord-id',
+    difficulty,
+    mode: candidate.mode,
+    clef: candidate.clef,
+    notes: candidate.notes,
+    quality: candidate.quality,
+    inversion: candidate.inversion,
+    options: shuffle(config.qualities, rng),
+    correctAnswer: candidate.quality,
+  }
+}
+
 /** 按模块与难度生成一道题 */
 export function generateQuestion(
   moduleId: ModuleId,
@@ -336,13 +505,18 @@ export function generateQuestion(
   return generateChordQuestion(difficulty, rng)
 }
 
-/** 组一轮题：默认 10 题，同轮尽量不重复（按 questionKey 去重）且不连续重复 */
-export function generateRound(
-  moduleId: ModuleId,
-  difficulty: Difficulty,
-  count = 10,
+/** 按自定义配置生成一道题 */
+export function generateCustomQuestion(
+  config: CustomConfig,
   rng: () => number = Math.random,
-): Question[] {
+): Question {
+  if (config.module === 'note-reading') return generateCustomNoteQuestion(config, rng)
+  if (config.module === 'interval-id') return generateCustomIntervalQuestion(config, rng)
+  return generateCustomChordQuestion(config, rng)
+}
+
+/** 通用组卷：按 questionKey 尽量去重且避免连续重复 */
+function buildRound(generate: () => Question, count: number): Question[] {
   const questions: Question[] = []
   const usedKeys = new Set<string>()
 
@@ -352,7 +526,7 @@ export function generateRound(
 
     // 优先保证同轮内不重复（上一题 key 已在集合中，也自然避免连续重复）
     for (let attempt = 0; attempt < ROUND_MAX_ATTEMPTS; attempt++) {
-      const candidate = generateQuestion(moduleId, difficulty, rng)
+      const candidate = generate()
       if (usedKeys.has(questionKey(candidate))) continue
       chosen = candidate
       break
@@ -361,7 +535,7 @@ export function generateRound(
     // 极端情况下候选集合被穷尽，放宽同轮去重，但仍避免连续重复
     if (chosen === null) {
       for (let attempt = 0; attempt < ROUND_MAX_ATTEMPTS; attempt++) {
-        const candidate = generateQuestion(moduleId, difficulty, rng)
+        const candidate = generate()
         if (questionKey(candidate) === previousKey) continue
         chosen = candidate
         break
@@ -370,7 +544,7 @@ export function generateRound(
 
     // 理论上不会到达这里，作为最后兜底直接生成一题
     if (chosen === null) {
-      chosen = generateQuestion(moduleId, difficulty, rng)
+      chosen = generate()
     }
 
     questions.push(chosen)
@@ -378,6 +552,25 @@ export function generateRound(
   }
 
   return questions
+}
+
+/** 组一轮题：默认 10 题，同轮尽量不重复（按 questionKey 去重）且不连续重复 */
+export function generateRound(
+  moduleId: ModuleId,
+  difficulty: Difficulty,
+  count = 10,
+  rng: () => number = Math.random,
+): Question[] {
+  return buildRound(() => generateQuestion(moduleId, difficulty, rng), count)
+}
+
+/** 按自定义配置组一轮题 */
+export function generateCustomRound(
+  config: CustomConfig,
+  count = 10,
+  rng: () => number = Math.random,
+): Question[] {
+  return buildRound(() => generateCustomQuestion(config, rng), count)
 }
 
 /** 错题重练组卷：打乱错题后取最多 count（默认 10）题，返回其 question 副本 */

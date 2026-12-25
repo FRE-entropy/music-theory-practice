@@ -1,0 +1,198 @@
+/* 自定义练习配置页：头部、配置卡片、胶囊选项与底部固定开始栏 */
+.custom-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: 120px;
+}
+
+.custom-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.custom-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 4px 8px 4px 4px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.custom-back:hover {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.custom-head__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.custom-head__titles h1 {
+  font-size: var(--font-size-2xl);
+}
+
+.custom-head__titles p {
+  font-size: var(--font-size-sm);
+}
+
+.custom-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.custom-summary__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.custom-summary__label {
+  font-size: var(--font-size-xs);
+}
+
+.custom-summary__value {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.custom-summary__reset {
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: var(--font-size-sm);
+}
+
+.custom-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.custom-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.custom-field + .custom-field {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.custom-field__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.custom-field__head h2 {
+  font-size: var(--font-size-base);
+}
+
+.custom-field__head p {
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.custom-field__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.custom-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast),
+    color var(--transition-fast), transform var(--transition-fast);
+}
+
+.custom-chip:active {
+  transform: translateY(1px);
+}
+
+.custom-chip.is-active {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .custom-chip:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+.custom-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-1) * -1);
+}
+
+.custom-quick-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.custom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-border);
+  background-color: color-mix(in srgb, var(--color-bg-elevated) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.custom-dock__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.custom-dock__hint {
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.custom-error {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-danger);
+  text-align: center;
+}

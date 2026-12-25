@@ -264,6 +264,18 @@ function ModuleCard({
             </svg>
           </Link>
         ))}
+        <Link
+          to={`/custom?module=${config.moduleId}${mode === 'ear' ? '&mode=ear' : ''}`}
+          className="home-entry home-entry--custom"
+        >
+          <span className="home-entry__name">自定义</span>
+          <span className="home-entry__desc">
+            {mode === 'ear' ? '自选题型，定制听音练习' : '自选题型，定制看谱练习'}
+          </span>
+          <svg className="home-entry__arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </Link>
       </div>
     </section>
   )

@@ -416,6 +416,29 @@
   transform: translateY(1px);
 }
 
+/* 自定义入口：虚线边框，与固定难度区分 */
+.home-entry--custom {
+  border-style: dashed;
+  background-color: transparent;
+}
+
+.home-entry--custom .home-entry__name {
+  background-color: transparent;
+  border: 1px dashed currentColor;
+}
+
+.home-module--indigo .home-entry--custom .home-entry__name {
+  color: var(--color-primary);
+}
+
+.home-module--amber .home-entry--custom .home-entry__name {
+  color: #9a6415;
+}
+
+.home-module--teal .home-entry--custom .home-entry__name {
+  color: var(--color-success);
+}
+
 @media (hover: hover) {
   .home-module--amber .home-entry:hover {
     border-color: var(--color-accent);

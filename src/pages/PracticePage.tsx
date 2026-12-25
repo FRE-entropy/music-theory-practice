@@ -11,7 +11,9 @@ import type {
   PracticeState,
   Question,
 } from '../core/types'
-import { generateMistakeRound, generateRound, questionKey } from '../core/generator'
+import { generateCustomRound, generateMistakeRound, generateRound, questionKey } from '../core/generator'
+import type { CustomConfig } from '../core/custom'
+import { getCustomQuestionDifficulty, parseCustomConfigParam } from '../core/custom'
 import {
   checkAnswer,
   getChordFeedback,
@@ -50,6 +52,8 @@ interface Session {
   difficulty: Difficulty | 'mixed'
   /** 听音模式：只根据声音作答，不展示谱面或键盘 */
   earMode: boolean
+  /** 自定义难度配置：存在时表示本轮为自定义题型 */
+  customConfig?: CustomConfig
   mistakeFilter?: ModuleId | 'all'
 }
 
@@ -92,6 +96,7 @@ function buildInitialSession(
   difficultyParam: string | null,
   sourceParam: string | null,
   modeParam: string | null,
+  customParam: string | null,
 ): Session | null {
   const earMode = modeParam === 'ear'
   if (sourceParam === 'mistakes') {
@@ -110,6 +115,18 @@ function buildInitialSession(
   }
 
   const moduleId = parseModuleParam(moduleParam, 'note-reading') as ModuleId
+  if (difficultyParam === 'custom') {
+    const customConfig = parseCustomConfigParam(moduleId, customParam, earMode)
+    return {
+      questions: generateCustomRound(customConfig, ROUND_SIZE),
+      source: 'practice',
+      originMode: 'practice',
+      moduleId,
+      difficulty: getCustomQuestionDifficulty(customConfig),
+      earMode,
+      customConfig,
+    }
+  }
   const difficulty = parseDifficultyParam(difficultyParam)
   return {
     questions: generateRound(moduleId, difficulty, ROUND_SIZE),
@@ -295,6 +312,7 @@ export default function PracticePage(): ReactElement {
       searchParams.get('difficulty'),
       searchParams.get('source'),
       searchParams.get('mode'),
+      searchParams.get('types'),
     ),
   )
   const [index, setIndex] = useState(0)
@@ -434,11 +452,15 @@ export default function PracticePage(): ReactElement {
 
   const sessionIsMistake = session.source === 'mistake-review'
   const titleName = sessionIsMistake ? '错题重练' : MODULE_NAMES[session.moduleId as ModuleId]
-  const titleBadge = session.earMode
-    ? '听音'
-    : !sessionIsMistake && session.difficulty !== 'mixed'
-      ? DIFFICULTY_NAMES[session.difficulty]
-      : undefined
+  const titleBadge = session.customConfig
+    ? session.earMode
+      ? '自定义 · 听音'
+      : '自定义'
+    : session.earMode
+      ? '听音'
+      : !sessionIsMistake && session.difficulty !== 'mixed'
+        ? DIFFICULTY_NAMES[session.difficulty]
+        : undefined
 
   /* ---------- 结算页 ---------- */
   if (phase === 'result') {
@@ -465,6 +487,18 @@ export default function PracticePage(): ReactElement {
           difficulty: session.difficulty,
           earMode: session.earMode,
           mistakeFilter: session.mistakeFilter,
+        })
+        return
+      }
+      if (session.customConfig) {
+        startSession({
+          questions: generateCustomRound(session.customConfig, ROUND_SIZE),
+          source: 'practice',
+          originMode: 'practice',
+          moduleId: session.moduleId,
+          difficulty: session.difficulty,
+          earMode: session.earMode,
+          customConfig: session.customConfig,
         })
         return
       }
@@ -514,7 +548,11 @@ export default function PracticePage(): ReactElement {
       <div className="page practice-page practice-result practice-page--result">
         <header className="practice-result__head">
           <h1>本轮结果</h1>
-          <p className="muted">{titleName}{session.earMode ? ' · 听音' : ''}</p>
+          <p className="muted">
+            {titleName}
+            {session.customConfig ? ' · 自定义' : ''}
+            {session.earMode ? ' · 听音' : ''}
+          </p>
         </header>
 
         {/* 统计卡 */}
@@ -680,7 +718,7 @@ export default function PracticePage(): ReactElement {
         <div className="practice-question__meta">
           <span className="badge">
             {earMode
-              ? `听音 · ${DIFFICULTY_NAMES[question.difficulty]}`
+              ? `听音 · ${session.customConfig ? '自定义' : DIFFICULTY_NAMES[question.difficulty]}`
               : isNote
                 ? clefLabel(question.clef)
                 : question.module === 'interval-id'

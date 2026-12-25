@@ -12,6 +12,7 @@ import MistakesPage from './pages/MistakesPage'
 import SettingsPage from './pages/SettingsPage'
 import StatsPage from './pages/StatsPage'
 import AccountPage from './pages/AccountPage'
+import CustomPracticePage from './pages/CustomPracticePage'
 import './App.css'
 
 /** 路由内容与布局：练习页为沉浸式流程，不显示底部导航 */
@@ -34,6 +35,7 @@ function AppLayout(): ReactElement {
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/custom" element={<CustomPracticePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
