@@ -478,7 +478,7 @@ describe('getStats 学习统计', () => {
     ])
   })
 
-  it('空状态：正确率为 0，两个模块都存在，最近 7 天全为 0', () => {
+  it('空状态：正确率为 0，三个模块都存在，最近 7 天全为 0', () => {
     const state = createInitialState(ts(2026, 11, 22, 9))
     const stats = getStats(state, ts(2026, 11, 22, 10))
 
@@ -491,6 +491,7 @@ describe('getStats 学习统计', () => {
     expect(stats.byModule).toEqual({
       'note-reading': { answered: 0, correct: 0, accuracy: 0 },
       'interval-id': { answered: 0, correct: 0, accuracy: 0 },
+      'chord-id': { answered: 0, correct: 0, accuracy: 0 },
     })
     expect(stats.last7Days).toHaveLength(7)
     expect(stats.last7Days.map((day) => day.date)).toEqual([

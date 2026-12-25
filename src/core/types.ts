@@ -1,7 +1,7 @@
 // 乐理练习核心类型定义：仅包含纯数据类型，不依赖任何运行环境
 
 /** 练习模块标识 */
-export type ModuleId = 'note-reading' | 'interval-id'
+export type ModuleId = 'note-reading' | 'interval-id' | 'chord-id'
 
 /** 难度等级：入门 / 进阶 / 挑战 */
 export type Difficulty = 'basic' | 'intermediate' | 'advanced'
@@ -72,8 +72,36 @@ export interface IntervalQuestion {
   correctAnswer: IntervalId
 }
 
+/** 和弦性质标识 */
+export type ChordQualityId =
+  | 'major'
+  | 'minor'
+  | 'diminished'
+  | 'augmented'
+  | 'dom7'
+  | 'maj7'
+  | 'min7'
+  | 'halfDim7'
+  | 'dim7'
+
+/** 和弦转位：0 原位、1 第一转位、2 第二转位、3 第三转位 */
+export type ChordInversion = 0 | 1 | 2 | 3
+
+/** 和弦识别题 */
+export interface ChordQuestion {
+  module: 'chord-id'
+  difficulty: Difficulty
+  mode: 'staff' | 'keyboard'
+  clef: Clef | null // 键盘题为 null
+  notes: Pitch[] // 由低到高排列的和弦音（已包含转位）
+  quality: ChordQualityId
+  inversion: ChordInversion
+  options: ChordQualityId[] // 该难度和弦性质池，已打乱
+  correctAnswer: ChordQualityId
+}
+
 /** 练习题联合类型 */
-export type Question = NoteReadingQuestion | IntervalQuestion
+export type Question = NoteReadingQuestion | IntervalQuestion | ChordQuestion
 
 /** 错题本条目 */
 export interface MistakeItem {

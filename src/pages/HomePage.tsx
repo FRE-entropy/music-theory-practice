@@ -53,7 +53,7 @@ interface ModuleCardConfig {
   moduleId: ModuleId
   title: string
   icon: ReactNode
-  tone: 'indigo' | 'amber'
+  tone: 'indigo' | 'amber' | 'teal'
   visual: ModeContent
   ear: ModeContent
 }
@@ -90,6 +90,18 @@ function IntervalIcon(): ReactElement {
       <circle cx="17" cy="7" r="2.6" />
       <path d="M4 20h16" />
       <path d="M9.6 16 14.4 7" strokeDasharray="2 2.4" />
+    </svg>
+  )
+}
+
+/** 和弦识别图标（三个叠放的和弦音） */
+function ChordIcon(): ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="8" cy="17" r="2.4" />
+      <circle cx="12" cy="13" r="2.4" />
+      <circle cx="16" cy="9" r="2.4" />
+      <path d="M8 14.6V6M12 10.6V3M16 6.6V2" />
     </svg>
   )
 }
@@ -179,6 +191,28 @@ const MODULE_CARDS: readonly ModuleCardConfig[] = [
         { difficulty: 'basic', name: '入门', desc: '二/三/四/五/八度 · 自然音' },
         { difficulty: 'intermediate', name: '进阶', desc: '加入六/七度 · 自然音' },
         { difficulty: 'advanced', name: '挑战', desc: '增四/减五 · 变化音' },
+      ],
+    },
+  },
+  {
+    moduleId: 'chord-id',
+    title: '和弦识别',
+    icon: <ChordIcon />,
+    tone: 'teal',
+    visual: {
+      desc: '看谱面或键盘，判断和弦的类型与转位',
+      entries: [
+        { difficulty: 'basic', name: '入门', desc: '大三/小三和弦 · 原位 · 谱面' },
+        { difficulty: 'intermediate', name: '进阶', desc: '加入减三/增三 · 含第一转位' },
+        { difficulty: 'advanced', name: '挑战', desc: '加入常见七和弦 · 含转位 · 谱面与键盘' },
+      ],
+    },
+    ear: {
+      desc: '听和弦音响，判断和弦的类型',
+      entries: [
+        { difficulty: 'basic', name: '入门', desc: '大三/小三和弦 · 原位' },
+        { difficulty: 'intermediate', name: '进阶', desc: '加入减三/增三 · 含第一转位' },
+        { difficulty: 'advanced', name: '挑战', desc: '加入常见七和弦 · 含转位' },
       ],
     },
   },

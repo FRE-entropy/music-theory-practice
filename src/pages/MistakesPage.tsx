@@ -11,6 +11,7 @@ import type {
   Question,
 } from '../core/types'
 import {
+  getChordFeedback,
   getCorrectAnswerLabel,
   getIntervalFeedback,
   getNoteFeedback,
@@ -28,6 +29,7 @@ type MistakeFilter = ModuleId | 'all'
 const MODULE_NAMES: Record<ModuleId, string> = {
   'note-reading': '音符认读',
   'interval-id': '音程识别',
+  'chord-id': '和弦识别',
 }
 
 /** 难度中文名 */
@@ -42,6 +44,7 @@ const FILTER_OPTIONS: readonly { value: MistakeFilter; label: string }[] = [
   { value: 'all', label: '全部' },
   { value: 'note-reading', label: '音符认读' },
   { value: 'interval-id', label: '音程识别' },
+  { value: 'chord-id', label: '和弦识别' },
 ]
 
 /** 谱号中文名 */
@@ -58,9 +61,10 @@ function formatMistakeTime(timestamp: number): string {
   )}:${pad(date.getMinutes())}`
 }
 
-/** 判断题目预览是否使用钢琴键盘（键盘类音程题） */
+/** 判断题目预览是否使用钢琴键盘（键盘类音程题与和弦题） */
 function isKeyboardQuestion(question: Question): boolean {
-  return question.module === 'interval-id' && !(question.mode === 'staff' && question.clef)
+  if (question.module === 'note-reading') return false
+  return !(question.mode === 'staff' && question.clef)
 }
 
 /** 生成题目的正确答案解析文案 */
@@ -69,7 +73,10 @@ function getMistakeAnalysis(question: Question): string {
     const feedback = getNoteFeedback(question)
     return `${feedback.pitchLabel} · ${feedback.solfegeLabel}（${clefLabel(question.clef)}）`
   }
-  return getIntervalFeedback(question).summary
+  if (question.module === 'interval-id') {
+    return getIntervalFeedback(question).summary
+  }
+  return getChordFeedback(question).summary
 }
 
 /** 移除图标（线性垃圾桶） */
@@ -134,7 +141,7 @@ function EmptyIcon(): ReactElement {
   )
 }
 
-/** 题目预览：音符题与谱面音程题用五线谱，键盘音程题用钢琴键盘 */
+/** 题目预览：音符题与谱面题用五线谱，键盘题用钢琴键盘 */
 function MistakePreview({ question }: { question: Question }): ReactElement {
   if (question.module === 'note-reading') {
     return (
@@ -143,21 +150,38 @@ function MistakePreview({ question }: { question: Question }): ReactElement {
       </div>
     )
   }
+  if (question.module === 'interval-id') {
+    if (question.mode === 'staff' && question.clef) {
+      return (
+        <div className="mistakes-preview mistakes-preview--staff">
+          <StaffNote
+            clef={question.clef}
+            notes={[question.lower, question.upper]}
+            ariaLabel="五线谱音程"
+          />
+        </div>
+      )
+    }
+    return (
+      <div className="mistakes-preview mistakes-preview--keyboard">
+        <PianoKeyboard
+          highlightMidis={[pitchToMidi(question.lower), pitchToMidi(question.upper)]}
+          ariaLabel="钢琴键盘"
+        />
+      </div>
+    )
+  }
   if (question.mode === 'staff' && question.clef) {
     return (
       <div className="mistakes-preview mistakes-preview--staff">
-        <StaffNote
-          clef={question.clef}
-          notes={[question.lower, question.upper]}
-          ariaLabel="五线谱音程"
-        />
+        <StaffNote clef={question.clef} notes={question.notes} ariaLabel="五线谱和弦" />
       </div>
     )
   }
   return (
     <div className="mistakes-preview mistakes-preview--keyboard">
       <PianoKeyboard
-        highlightMidis={[pitchToMidi(question.lower), pitchToMidi(question.upper)]}
+        highlightMidis={question.notes.map(pitchToMidi)}
         ariaLabel="钢琴键盘"
       />
     </div>
@@ -231,11 +255,14 @@ export default function MistakesPage(): ReactElement {
 
   const displayMode = state.settings.displayMode
   const totalMistakes = state.mistakes.length
-  const noteCount = state.mistakes.filter((item) => item.moduleId === 'note-reading').length
   const counts: Record<MistakeFilter, number> = {
     all: totalMistakes,
-    'note-reading': noteCount,
-    'interval-id': totalMistakes - noteCount,
+    'note-reading': 0,
+    'interval-id': 0,
+    'chord-id': 0,
+  }
+  for (const item of state.mistakes) {
+    counts[item.moduleId] += 1
   }
   const filteredMistakes = getMistakes(state, filter)
 

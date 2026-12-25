@@ -14,6 +14,7 @@ import type {
 import { generateMistakeRound, generateRound, questionKey } from '../core/generator'
 import {
   checkAnswer,
+  getChordFeedback,
   getCorrectAnswerLabel,
   getIntervalFeedback,
   getNoteFeedback,
@@ -63,6 +64,7 @@ interface AnswerEntry {
 const MODULE_NAMES: Record<ModuleId, string> = {
   'note-reading': '音符认读',
   'interval-id': '音程识别',
+  'chord-id': '和弦识别',
 }
 
 const DIFFICULTY_NAMES: Record<Difficulty, string> = {
@@ -73,7 +75,7 @@ const DIFFICULTY_NAMES: Record<Difficulty, string> = {
 
 /** 解析模块参数：非法或缺失时按默认值处理 */
 function parseModuleParam(value: string | null, fallback: ModuleId | 'all'): ModuleId | 'all' {
-  if (value === 'note-reading' || value === 'interval-id') return value
+  if (value === 'note-reading' || value === 'interval-id' || value === 'chord-id') return value
   return fallback
 }
 
@@ -149,17 +151,34 @@ function QuestionPreview({ question }: { question: Question }): ReactElement {
       </div>
     )
   }
+  if (question.module === 'interval-id') {
+    if (question.mode === 'staff' && question.clef) {
+      return (
+        <div className="practice-preview practice-preview--staff">
+          <StaffNote clef={question.clef} notes={[question.lower, question.upper]} ariaLabel="五线谱音程" />
+        </div>
+      )
+    }
+    return (
+      <div className="practice-preview practice-preview--keyboard">
+        <PianoKeyboard
+          highlightMidis={[pitchToMidi(question.lower), pitchToMidi(question.upper)]}
+          ariaLabel="钢琴键盘"
+        />
+      </div>
+    )
+  }
   if (question.mode === 'staff' && question.clef) {
     return (
       <div className="practice-preview practice-preview--staff">
-        <StaffNote clef={question.clef} notes={[question.lower, question.upper]} ariaLabel="五线谱音程" />
+        <StaffNote clef={question.clef} notes={question.notes} ariaLabel="五线谱和弦" />
       </div>
     )
   }
   return (
     <div className="practice-preview practice-preview--keyboard">
       <PianoKeyboard
-        highlightMidis={[pitchToMidi(question.lower), pitchToMidi(question.upper)]}
+        highlightMidis={question.notes.map(pitchToMidi)}
         ariaLabel="钢琴键盘"
       />
     </div>
@@ -177,12 +196,14 @@ function SpeakerIcon({ size = 18 }: { size?: number }): ReactElement {
   )
 }
 
-/** 播放一道题目的声音：单音题播放单音，音程题按默认方式播放 */
+/** 播放一道题目的声音：单音题播放单音，音程/和弦题按默认方式播放 */
 function playQuestionAudio(question: Question, intervalPlayback: IntervalPlayback): void {
   if (question.module === 'note-reading') {
     playPitch(question.pitch)
-  } else {
+  } else if (question.module === 'interval-id') {
     playPitches([question.lower, question.upper], intervalPlayback)
+  } else {
+    playPitches(question.notes, intervalPlayback)
   }
 }
 
@@ -197,14 +218,20 @@ function EarPrompt({
   intervalPlayback: IntervalPlayback
 }): ReactElement {
   const isNote = question.module === 'note-reading'
+  const isChord = question.module === 'chord-id'
   const playWith = (mode: IntervalPlayback) => {
     if (question.module === 'note-reading') {
       playPitch(question.pitch)
-    } else {
+    } else if (question.module === 'interval-id') {
       playPitches([question.lower, question.upper], mode)
+    } else {
+      playPitches(question.notes, mode)
     }
   }
-  const modeLabel = (mode: IntervalPlayback) => (mode === 'sequential' ? '先后播放' : '同时播放')
+  const modeLabel = (mode: IntervalPlayback) => {
+    if (mode === 'together') return '同时播放'
+    return isChord ? '分解播放' : '先后播放'
+  }
 
   return (
     <div className="practice-ear">
@@ -247,7 +274,9 @@ function EarPrompt({
           ? '当前已关闭自动音效，点击上方按钮播放声音'
           : isNote
             ? '只凭声音判断，选择对应的音名'
-            : '仔细听两个音的高低关系，选择对应的音程'}
+            : isChord
+              ? '仔细听和弦的音响效果，选择对应的和弦类型'
+              : '仔细听两个音的高低关系，选择对应的音程'}
       </p>
     </div>
   )
@@ -353,8 +382,10 @@ export default function PracticePage(): ReactElement {
     if (state.settings.soundEnabled) {
       if (current.module === 'note-reading') {
         playPitch(current.pitch)
-      } else {
+      } else if (current.module === 'interval-id') {
         playPitches([current.lower, current.upper], state.settings.intervalPlayback)
+      } else {
+        playPitches(current.notes, state.settings.intervalPlayback)
       }
     }
   }
@@ -543,9 +574,11 @@ export default function PracticePage(): ReactElement {
                       <p className="practice-wrong__analysis muted">
                         {q.module === 'note-reading'
                           ? `${getNoteFeedback(q).pitchLabel} · ${getNoteFeedback(q).solfegeLabel}${session.earMode ? '' : `（${clefLabel(q.clef)}）`}`
-                          : session.earMode
-                            ? getEarIntervalSummary(q)
-                            : getIntervalFeedback(q).summary}
+                          : q.module === 'chord-id'
+                            ? getChordFeedback(q).summary
+                            : session.earMode
+                              ? getEarIntervalSummary(q)
+                              : getIntervalFeedback(q).summary}
                       </p>
                     </div>
                   </li>
@@ -598,6 +631,7 @@ export default function PracticePage(): ReactElement {
 
   /* ---------- 作答界面 ---------- */
   const isNote = question.module === 'note-reading'
+  const isChord = question.module === 'chord-id'
   const isKeyboardInterval = question.module === 'interval-id' && question.mode === 'keyboard'
   const isStaffInterval = question.module === 'interval-id' && question.mode === 'staff'
   // 听音模式下合并听感相同的选项（等音、增四度/减五度），避免出现两个相同听感的答案
@@ -609,6 +643,15 @@ export default function PracticePage(): ReactElement {
   const optionFeedback = answered ? (selected === question.correctAnswer ? 'correct' : 'wrong') : null
   const noteFeedback = isNote ? getNoteFeedback(question) : null
   const intervalFeedback = question.module === 'interval-id' ? getIntervalFeedback(question) : null
+  const chordFeedback = isChord ? getChordFeedback(question) : null
+  // 非单音题的试听音列：音程为两音，和弦为和弦音
+  const audioPitches =
+    question.module === 'interval-id'
+      ? [question.lower, question.upper]
+      : question.module === 'chord-id'
+        ? question.notes
+        : []
+  const sequentialAudioLabel = isChord ? '分解播放' : '先后播放'
   const progressValue = index + (answered ? 1 : 0)
   const isLastQuestion = index >= total - 1
 
@@ -640,16 +683,22 @@ export default function PracticePage(): ReactElement {
               ? `听音 · ${DIFFICULTY_NAMES[question.difficulty]}`
               : isNote
                 ? clefLabel(question.clef)
-                : isStaffInterval && question.clef
-                  ? clefLabel(question.clef)
-                  : '钢琴键盘'}
+                : question.module === 'interval-id'
+                  ? isStaffInterval && question.clef
+                    ? clefLabel(question.clef)
+                    : '钢琴键盘'
+                  : question.mode === 'staff' && question.clef
+                    ? clefLabel(question.clef)
+                    : '钢琴键盘'}
           </span>
         </div>
         <p className="practice-question__prompt">
           {earMode
             ? isNote
               ? '听一听，这个音的音名是？'
-              : '听一听，这两个音构成什么音程？'
+              : isChord
+                ? '听一听，这个和弦是什么类型？'
+                : '听一听，这两个音构成什么音程？'
             : getQuestionPrompt(question)}
         </p>
 
@@ -667,6 +716,20 @@ export default function PracticePage(): ReactElement {
               highlight={answered}
               ariaLabel="五线谱音符"
             />
+          ) : question.module === 'chord-id' ? (
+            question.mode === 'keyboard' ? (
+              <PianoKeyboard
+                highlightMidis={question.notes.map(pitchToMidi)}
+                ariaLabel="钢琴键盘"
+              />
+            ) : (
+              <StaffNote
+                clef={question.clef ?? 'treble'}
+                notes={question.notes}
+                highlight={answered}
+                ariaLabel="五线谱和弦"
+              />
+            )
           ) : isKeyboardInterval ? (
             <PianoKeyboard
               highlightMidis={[pitchToMidi(question.lower), pitchToMidi(question.upper)]}
@@ -754,6 +817,8 @@ export default function PracticePage(): ReactElement {
                   正确答案：{noteFeedback.pitchLabel} · {noteFeedback.solfegeLabel}
                   {earMode ? '' : `（${clefLabel(question.clef)}）`}
                 </p>
+              ) : chordFeedback ? (
+                <p className="practice-dock__line">正确答案：{chordFeedback.summary}</p>
               ) : intervalFeedback ? (
                 <p className="practice-dock__line">
                   正确答案：
@@ -786,19 +851,19 @@ export default function PracticePage(): ReactElement {
                     <button
                       type="button"
                       className="btn btn-ghost practice-audio-btn practice-audio-btn--compact"
-                      onClick={() => playPitches([question.lower, question.upper], 'sequential')}
-                      aria-label="先后播放"
+                      onClick={() => playPitches(audioPitches, 'sequential')}
+                      aria-label={sequentialAudioLabel}
                     >
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z" />
                         <path d="M15.5 9a4.2 4.2 0 0 1 0 6" />
                       </svg>
-                      <span>先后播放</span>
+                      <span>{sequentialAudioLabel}</span>
                     </button>
                     <button
                       type="button"
                       className="btn btn-ghost practice-audio-btn practice-audio-btn--compact"
-                      onClick={() => playPitches([question.lower, question.upper], 'together')}
+                      onClick={() => playPitches(audioPitches, 'together')}
                       aria-label="同时播放"
                     >
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

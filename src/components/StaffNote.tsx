@@ -116,26 +116,34 @@ function layoutNotes(clef: Clef, notes: Pitch[]): PositionedNote[] {
     .map((pitch, index) => ({ pitch, index, position: staffPosition(clef, pitch) }))
     .sort((a, b) => a.position - b.position || a.index - b.index)
 
-  // 仅当两音位置差为 1（二度音程）时错开横向位置，避免符头重叠
-  const isSecond =
-    sorted.length === 2 && sorted[1].position - sorted[0].position === 1
-  const sameColumn = sorted.length === 2 && !isSecond
+  // 相邻音位置差为 1（二度）时错开横向位置，避免符头重叠：
+  // 下方音左移、上方音右移；其余音保持在中间列
+  const xs = sorted.map(() => DEFAULT_NOTE_X)
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].position - sorted[i - 1].position === 1) {
+      if (xs[i - 1] === DEFAULT_NOTE_X) xs[i - 1] = SECOND_LOWER_X
+      xs[i] = SECOND_UPPER_X
+    }
+  }
 
   return sorted.map((item, i) => {
-    const x = isSecond ? (i === 0 ? SECOND_LOWER_X : SECOND_UPPER_X) : DEFAULT_NOTE_X
+    const x = xs[i]
     let accidentalX =
       item.pitch.accidental === 0 ? x : accidentalLeftX(x, item.pitch.accidental)
 
-    // 同列的两个音都带变音记号且距离较近（三度及以内）时，将上方音的记号再向左错开
-    if (sameColumn && i === 1) {
-      const lower = sorted[0]
-      if (
-        item.position - lower.position <= 3 &&
-        lower.pitch.accidental !== 0 &&
-        item.pitch.accidental !== 0
-      ) {
-        accidentalX -= ACCIDENTAL_STAGGER_X
+    // 同列且距离较近（三度及以内）的多个变音记号依次向左错开，避免重叠
+    if (item.pitch.accidental !== 0) {
+      let collisions = 0
+      for (let j = 0; j < i; j++) {
+        if (
+          xs[j] === x &&
+          sorted[j].pitch.accidental !== 0 &&
+          item.position - sorted[j].position <= 3
+        ) {
+          collisions += 1
+        }
       }
+      accidentalX -= ACCIDENTAL_STAGGER_X * collisions
     }
 
     return {

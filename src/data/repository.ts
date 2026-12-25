@@ -42,6 +42,7 @@ export function createInitialState(now?: number): PracticeState {
       byModule: {
         'note-reading': { answered: 0, correct: 0 },
         'interval-id': { answered: 0, correct: 0 },
+        'chord-id': { answered: 0, correct: 0 },
       },
       daily: {},
     },
@@ -172,6 +173,7 @@ export function normalizeState(raw: unknown, now?: number): PracticeState {
       byModule: {
         'note-reading': normalizeModuleTotals(rawByModule['note-reading']),
         'interval-id': normalizeModuleTotals(rawByModule['interval-id']),
+        'chord-id': normalizeModuleTotals(rawByModule['chord-id']),
       },
       daily: normalizeDaily(rawTotals.daily),
     },

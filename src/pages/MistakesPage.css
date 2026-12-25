@@ -55,7 +55,7 @@
 
 .mistakes-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -178,6 +178,11 @@
 .mistakes-tag--module-interval-id {
   background-color: var(--color-accent-soft);
   color: #9a6415;
+}
+
+.mistakes-tag--module-chord-id {
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 /* 难度配色：入门绿、进阶琥珀、挑战红 */

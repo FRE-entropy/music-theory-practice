@@ -1,5 +1,8 @@
 // 题目生成器：按模块与难度生成随机题目、组卷与错题重练组卷（纯逻辑，不依赖 DOM/React）
 import type {
+  ChordInversion,
+  ChordQuestion,
+  ChordQualityId,
   Clef,
   Difficulty,
   IntervalId,
@@ -20,6 +23,13 @@ import {
 } from './notes'
 import { staffPosition } from './staff'
 import { INTERVAL_POOLS, buildIntervalPitch, identifyInterval } from './intervals'
+import {
+  CHORDS,
+  CHORD_QUALITY_POOLS,
+  SEVENTH_INVERSIONS,
+  TRIAD_INVERSIONS,
+  buildChordPitches,
+} from './chords'
 
 /** 可选谱号列表 */
 const CLEFS: readonly Clef[] = ['treble', 'bass']
@@ -74,7 +84,13 @@ export function questionKey(question: Question): string {
   if (question.module === 'note-reading') {
     return `note-reading|${question.difficulty}|${question.clef}|${pitchClassId(question.pitch)}${question.pitch.octave}`
   }
-  return `interval-id|${question.difficulty}|${question.mode}|${question.clef ?? 'none'}|${pitchClassId(question.lower)}${question.lower.octave}-${pitchClassId(question.upper)}${question.upper.octave}`
+  if (question.module === 'interval-id') {
+    return `interval-id|${question.difficulty}|${question.mode}|${question.clef ?? 'none'}|${pitchClassId(question.lower)}${question.lower.octave}-${pitchClassId(question.upper)}${question.upper.octave}`
+  }
+  const notesKey = question.notes
+    .map((pitch) => `${pitchClassId(pitch)}${pitch.octave}`)
+    .join('-')
+  return `chord-id|${question.difficulty}|${question.mode}|${question.clef ?? 'none'}|${question.quality}|${question.inversion}|${notesKey}`
 }
 
 /** 枚举指定难度与谱号音域内的全部合法音高 */
@@ -224,15 +240,100 @@ export function generateIntervalQuestion(
   }
 }
 
+/** 和弦题候选项 */
+interface ChordCandidate {
+  notes: Pitch[]
+  quality: ChordQualityId
+  inversion: ChordInversion
+  clef: Clef | null
+}
+
+/** 枚举指定难度、题型与谱号下的全部合法和弦组合 */
+function enumerateChordCandidates(
+  difficulty: Difficulty,
+  mode: 'staff' | 'keyboard',
+  clef: Clef | null,
+): ChordCandidate[] {
+  const qualities = CHORD_QUALITY_POOLS[difficulty]
+  // 入门与进阶仅自然音根音；挑战允许全部常见音名
+  const rootPitchClasses = difficulty === 'advanced' ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+  // 五线谱题根音八度取 3 或 4；键盘题根音固定第 4 八度
+  const rootOctaves = mode === 'keyboard' ? [4] : [3, 4]
+  const candidates: ChordCandidate[] = []
+
+  for (const quality of qualities) {
+    const inversions = CHORDS[quality].isSeventh
+      ? SEVENTH_INVERSIONS[difficulty]
+      : TRIAD_INVERSIONS[difficulty]
+    for (const rootId of rootPitchClasses) {
+      const { letter, accidental } = parsePitchClassId(rootId)
+      for (const octave of rootOctaves) {
+        const root: Pitch = { letter, accidental, octave }
+        for (const inversion of inversions) {
+          let notes: Pitch[]
+          try {
+            notes = buildChordPitches(root, quality, inversion)
+          } catch {
+            // 拼写超出变化音范围或转位非法，跳过该组合
+            continue
+          }
+
+          if (mode === 'keyboard') {
+            const inRange = notes.every((pitch) => {
+              const midi = pitchToMidi(pitch)
+              return midi >= KEYBOARD_MIN_MIDI && midi <= KEYBOARD_MAX_MIDI
+            })
+            if (!inRange) continue
+          } else if (clef !== null) {
+            const inRange = notes.every((pitch) => {
+              const position = staffPosition(clef, pitch)
+              return position >= STAFF_MIN_POSITION && position <= STAFF_MAX_POSITION
+            })
+            if (!inRange) continue
+          }
+
+          candidates.push({ notes, quality, inversion, clef })
+        }
+      }
+    }
+  }
+
+  return candidates
+}
+
+/** 生成一道和弦识别题 */
+export function generateChordQuestion(
+  difficulty: Difficulty,
+  rng: () => number = Math.random,
+): ChordQuestion {
+  // 入门仅五线谱；进阶与挑战在五线谱与键盘间各 50% 随机
+  const mode = difficulty === 'basic' ? 'staff' : pickOne(INTERVAL_MODES, rng)
+  const clef = mode === 'staff' ? pickOne(CLEFS, rng) : null
+  const candidates = enumerateChordCandidates(difficulty, mode, clef)
+  const candidate = pickOne(candidates, rng)
+
+  return {
+    module: 'chord-id',
+    difficulty,
+    mode,
+    clef: candidate.clef,
+    notes: candidate.notes,
+    quality: candidate.quality,
+    inversion: candidate.inversion,
+    options: shuffle(CHORD_QUALITY_POOLS[difficulty], rng),
+    correctAnswer: candidate.quality,
+  }
+}
+
 /** 按模块与难度生成一道题 */
 export function generateQuestion(
   moduleId: ModuleId,
   difficulty: Difficulty,
   rng: () => number = Math.random,
 ): Question {
-  return moduleId === 'note-reading'
-    ? generateNoteQuestion(difficulty, rng)
-    : generateIntervalQuestion(difficulty, rng)
+  if (moduleId === 'note-reading') return generateNoteQuestion(difficulty, rng)
+  if (moduleId === 'interval-id') return generateIntervalQuestion(difficulty, rng)
+  return generateChordQuestion(difficulty, rng)
 }
 
 /** 组一轮题：默认 10 题，同轮尽量不重复（按 questionKey 去重）且不连续重复 */

@@ -1,5 +1,6 @@
 // 听音模式选项整理：合并听感相同的三全音与等音，避免出现两个听感相同但只能选其一的选项
 import type {
+  ChordQualityId,
   DisplayMode,
   IntervalId,
   IntervalQuestion,
@@ -15,6 +16,7 @@ import {
   pitchToMidi,
 } from './notes'
 import { INTERVALS } from './intervals'
+import { CHORDS } from './chords'
 
 /** 判断是否为三全音（增四度或减五度） */
 export function isTritone(intervalId: string): boolean {
@@ -94,11 +96,11 @@ export function getEarIntervalOptions(question: IntervalQuestion): string[] {
   return options
 }
 
-/** 听音模式下的选项列表 */
+/** 听音模式下的选项列表：和弦题各性质听感不同，无需合并 */
 export function getEarOptions(question: Question): string[] {
-  return question.module === 'note-reading'
-    ? getEarNoteOptions(question)
-    : getEarIntervalOptions(question)
+  if (question.module === 'note-reading') return getEarNoteOptions(question)
+  if (question.module === 'interval-id') return getEarIntervalOptions(question)
+  return question.options
 }
 
 /** 听音模式下的选项文案 */
@@ -110,7 +112,10 @@ export function getEarOptionLabel(
   if (question.module === 'note-reading') {
     return getEarPitchClassLabel(optionId, displayMode)
   }
-  return getEarIntervalLabel(optionId)
+  if (question.module === 'interval-id') {
+    return getEarIntervalLabel(optionId)
+  }
+  return CHORDS[optionId as ChordQualityId].name
 }
 
 /** 听音模式下的音程反馈解析：三全音使用合并名称 */

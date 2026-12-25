@@ -1,5 +1,8 @@
 // 判分与答题反馈：答案校验、音符/音程反馈信息与选项文案（纯逻辑）
 import type {
+  ChordInversion,
+  ChordQuestion,
+  ChordQualityId,
   DisplayMode,
   IntervalId,
   IntervalQuestion,
@@ -10,6 +13,7 @@ import type {
 } from './types'
 import { formatPitch, formatPitchClass, pitchClassId } from './notes'
 import { INTERVALS } from './intervals'
+import { CHORDS, getChordInversionLabel } from './chords'
 
 /** 判断答案是否正确：与正确答案严格相等 */
 export function checkAnswer(question: Question, answer: string): boolean {
@@ -80,12 +84,43 @@ export function getIntervalFeedback(question: IntervalQuestion): IntervalFeedbac
   }
 }
 
-/** 选项显示文本：音符题按显示模式格式化音名；音程题返回音程中文名 */
+/** 和弦题反馈信息 */
+export interface ChordFeedback {
+  quality: ChordQualityId
+  name: string // 如 大三和弦
+  inversion: ChordInversion
+  inversionLabel: string // 如 原位、第一转位（六和弦）
+  notes: Pitch[]
+  noteLabels: string[] // 如 ['C4', 'E4', 'G4']
+  summary: string // 如 C4–E4–G4，大三和弦，原位
+}
+
+/** 生成和弦题反馈信息 */
+export function getChordFeedback(question: ChordQuestion): ChordFeedback {
+  const def = CHORDS[question.quality]
+  const inversionLabel = getChordInversionLabel(question.quality, question.inversion)
+  const noteLabels = question.notes.map(formatPitch)
+
+  return {
+    quality: question.quality,
+    name: def.name,
+    inversion: question.inversion,
+    inversionLabel,
+    notes: question.notes,
+    noteLabels,
+    summary: `${noteLabels.join('–')}，${def.name}，${inversionLabel}`,
+  }
+}
+
+/** 选项显示文本：音符题按显示模式格式化音名；音程题与和弦题返回中文名称 */
 export function getOptionLabel(question: Question, optionId: string, displayMode: DisplayMode): string {
   if (question.module === 'note-reading') {
     return formatPitchClass(optionId, displayMode)
   }
-  return INTERVALS[optionId as IntervalId].name
+  if (question.module === 'interval-id') {
+    return INTERVALS[optionId as IntervalId].name
+  }
+  return CHORDS[optionId as ChordQualityId].name
 }
 
 /** 正确答案的显示文本（不含八度，用于反馈/错题本） */
@@ -93,10 +128,15 @@ export function getCorrectAnswerLabel(question: Question, displayMode: DisplayMo
   if (question.module === 'note-reading') {
     return formatPitchClass(question.correctAnswer, displayMode)
   }
-  return INTERVALS[question.correctAnswer].name
+  if (question.module === 'interval-id') {
+    return INTERVALS[question.correctAnswer].name
+  }
+  return CHORDS[question.correctAnswer].name
 }
 
 /** 题干文案 */
 export function getQuestionPrompt(question: Question): string {
-  return question.module === 'note-reading' ? '这个音的音名是？' : '这两个音构成什么音程？'
+  if (question.module === 'note-reading') return '这个音的音名是？'
+  if (question.module === 'interval-id') return '这两个音构成什么音程？'
+  return '这个和弦是什么类型？'
 }

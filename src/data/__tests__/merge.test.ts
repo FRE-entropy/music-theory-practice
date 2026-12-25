@@ -69,6 +69,7 @@ function totalsFromHistory(history: AnswerRecord[]): PracticeState['totals'] {
     byModule: {
       'note-reading': { answered: 0, correct: 0 },
       'interval-id': { answered: 0, correct: 0 },
+      'chord-id': { answered: 0, correct: 0 },
     },
     daily: {},
   }

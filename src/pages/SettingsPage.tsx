@@ -220,8 +220,8 @@ export default function SettingsPage(): ReactElement {
         <h2 className="settings-card__title">关于</h2>
         <p className="settings-about">乐理练习 Web 版</p>
         <p className="settings-note muted">
-          当前包含「音符认读」与「音程识别」两个练习模块。钢琴音色来自 Salamander Grand Piano（Alexander
-          Holm，CC BY 3.0）。
+          当前包含「音符认读」「音程识别」「和弦识别」三个练习模块。钢琴音色来自 Salamander Grand
+          Piano（Alexander Holm，CC BY 3.0）。
         </p>
         <div className="settings-links">
           <a
