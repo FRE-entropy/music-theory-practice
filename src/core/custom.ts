@@ -6,9 +6,11 @@ import type {
   Difficulty,
   IntervalId,
   ModuleId,
+  ScaleId,
 } from './types'
 import { CHORDS, CHORD_QUALITIES } from './chords'
 import { INTERVAL_IDS, INTERVALS, INTERVAL_POOLS } from './intervals'
+import { SCALE_IDS, SCALES, SCALE_POOLS } from './scales'
 
 /** 题型：五线谱 / 钢琴键盘 */
 export type QuestionMode = 'staff' | 'keyboard'
@@ -43,8 +45,20 @@ export interface ChordCustomConfig {
   includeAccidentals: boolean
 }
 
+/** 音阶与调式识别自定义配置 */
+export interface ScaleCustomConfig {
+  module: 'scale-id'
+  scales: ScaleId[]
+  clefs: Clef[]
+  includeAccidentals: boolean
+}
+
 /** 自定义配置联合类型 */
-export type CustomConfig = NoteCustomConfig | IntervalCustomConfig | ChordCustomConfig
+export type CustomConfig =
+  | NoteCustomConfig
+  | IntervalCustomConfig
+  | ChordCustomConfig
+  | ScaleCustomConfig
 
 /** 合法谱号列表 */
 export const CLEF_VALUES: readonly Clef[] = ['treble', 'bass']
@@ -70,6 +84,14 @@ export function getDefaultCustomConfig(moduleId: ModuleId): CustomConfig {
       module: 'interval-id',
       intervals: [...INTERVAL_POOLS.basic],
       modes: ['staff', 'keyboard'],
+      clefs: ['treble', 'bass'],
+      includeAccidentals: false,
+    }
+  }
+  if (moduleId === 'scale-id') {
+    return {
+      module: 'scale-id',
+      scales: [...SCALE_POOLS.basic],
       clefs: ['treble', 'bass'],
       includeAccidentals: false,
     }
@@ -134,6 +156,14 @@ export function normalizeCustomConfig(raw: unknown): CustomConfig | null {
       includeAccidentals: raw.includeAccidentals === true,
     }
   }
+  if (raw.module === 'scale-id') {
+    return {
+      module: 'scale-id',
+      scales: uniqueValid(raw.scales, SCALE_IDS),
+      clefs: uniqueValid(raw.clefs, CLEF_VALUES),
+      includeAccidentals: raw.includeAccidentals === true,
+    }
+  }
   return null
 }
 
@@ -158,6 +188,11 @@ export function getCustomConfigError(config: CustomConfig, earMode = false): str
     if (config.modes.includes('staff') && config.clefs.length === 0) {
       return '选择五线谱题型时请至少选择一个谱号'
     }
+    return null
+  }
+  if (config.module === 'scale-id') {
+    if (config.scales.length < 2) return '请至少选择两种音阶或调式'
+    if (config.clefs.length === 0) return '请至少选择一个谱号'
     return null
   }
   if (config.qualities.length < 2) return '请至少选择两种和弦类型'
@@ -214,6 +249,12 @@ export function getCustomQuestionDifficulty(config: CustomConfig): Difficulty {
     }
     return 'basic'
   }
+  if (config.module === 'scale-id') {
+    if (config.includeAccidentals) return 'advanced'
+    if (config.scales.every((id) => SCALE_POOLS.basic.includes(id))) return 'basic'
+    if (config.scales.every((id) => SCALE_POOLS.intermediate.includes(id))) return 'intermediate'
+    return 'advanced'
+  }
   if (
     config.includeAccidentals ||
     config.qualities.some((quality) => CHORDS[quality].isSeventh) ||
@@ -242,6 +283,12 @@ export function describeCustomConfig(config: CustomConfig): string {
     const modes = config.modes.map((mode) => (mode === 'staff' ? '五线谱' : '键盘')).join('、')
     const intervals = config.intervals.map((id) => INTERVALS[id].name).join('、')
     return `${modes || '未选题型'} · ${intervals || '未选音程'}`
+  }
+  if (config.module === 'scale-id') {
+    const clefs = config.clefs.map((clef) => (clef === 'treble' ? '高音谱号' : '低音谱号')).join('、')
+    const scales = config.scales.map((id) => SCALES[id].name).join('、')
+    const accidental = config.includeAccidentals ? '含变化音主音' : '自然音主音'
+    return `${clefs || '未选谱号'} · ${accidental} · ${scales || '未选音阶'}`
   }
   const modes = config.modes.map((mode) => (mode === 'staff' ? '五线谱' : '键盘')).join('、')
   const qualities = config.qualities.map((id) => CHORDS[id].name).join('、')

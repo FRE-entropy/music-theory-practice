@@ -1,7 +1,7 @@
 // 乐理练习核心类型定义：仅包含纯数据类型，不依赖任何运行环境
 
 /** 练习模块标识 */
-export type ModuleId = 'note-reading' | 'interval-id' | 'chord-id'
+export type ModuleId = 'note-reading' | 'interval-id' | 'chord-id' | 'scale-id'
 
 /** 难度等级：入门 / 进阶 / 挑战 */
 export type Difficulty = 'basic' | 'intermediate' | 'advanced'
@@ -100,8 +100,42 @@ export interface ChordQuestion {
   correctAnswer: ChordQualityId
 }
 
+/** 音阶与调式标识 */
+export type ScaleId =
+  | 'major'
+  | 'natural-minor'
+  | 'harmonic-minor'
+  | 'melodic-minor'
+  | 'dorian'
+  | 'phrygian'
+  | 'lydian'
+  | 'mixolydian'
+  | 'locrian'
+  | 'harmonic-major'
+  | 'pentatonic-major'
+  | 'pentatonic-minor'
+  | 'blues'
+  | 'whole-tone'
+  | 'chromatic'
+  | 'japanese-in'
+  | 'japanese-yo'
+
+/** 音阶与调式识别题 */
+export interface ScaleQuestion {
+  module: 'scale-id'
+  difficulty: Difficulty
+  clef: Clef
+  /** 主音 */
+  tonic: Pitch
+  /** 由主音上行一个八度的音阶音（含结束主音） */
+  notes: Pitch[]
+  scaleId: ScaleId
+  options: ScaleId[] // 该难度音阶池，固定顺序
+  correctAnswer: ScaleId
+}
+
 /** 练习题联合类型 */
-export type Question = NoteReadingQuestion | IntervalQuestion | ChordQuestion
+export type Question = NoteReadingQuestion | IntervalQuestion | ChordQuestion | ScaleQuestion
 
 /** 错题本条目 */
 export interface MistakeItem {

@@ -78,10 +78,12 @@ export function recordAnswer(state: PracticeState, input: RecordAnswerInput): Pr
   const notePrev = state.totals.byModule['note-reading'] ?? { answered: 0, correct: 0 }
   const intervalPrev = state.totals.byModule['interval-id'] ?? { answered: 0, correct: 0 }
   const chordPrev = state.totals.byModule['chord-id'] ?? { answered: 0, correct: 0 }
+  const scalePrev = state.totals.byModule['scale-id'] ?? { answered: 0, correct: 0 }
   const byModule: Record<ModuleId, ModuleTotals> = {
     'note-reading': { answered: notePrev.answered, correct: notePrev.correct },
     'interval-id': { answered: intervalPrev.answered, correct: intervalPrev.correct },
     'chord-id': { answered: chordPrev.answered, correct: chordPrev.correct },
+    'scale-id': { answered: scalePrev.answered, correct: scalePrev.correct },
   }
   const modulePrev = byModule[moduleId]
   byModule[moduleId] = {
@@ -274,6 +276,7 @@ export function getStats(state: PracticeState, now?: number): PracticeStats {
       'note-reading': toModuleStat(state.totals.byModule['note-reading']),
       'interval-id': toModuleStat(state.totals.byModule['interval-id']),
       'chord-id': toModuleStat(state.totals.byModule['chord-id']),
+      'scale-id': toModuleStat(state.totals.byModule['scale-id']),
     },
     last7Days,
   }

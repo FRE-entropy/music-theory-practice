@@ -14,7 +14,7 @@ interface ModuleStatConfig {
   title: string
   icon: ReactNode
   /** 卡片与图标色调 */
-  tone: 'indigo' | 'amber' | 'teal'
+  tone: 'indigo' | 'amber' | 'teal' | 'violet'
   /** 进度条色调 */
   barTone: 'primary' | 'accent' | 'success'
 }
@@ -50,6 +50,17 @@ function ChordIcon(): ReactElement {
       <circle cx="12" cy="13" r="2.4" />
       <circle cx="16" cy="9" r="2.4" />
       <path d="M8 14.6V6M12 10.6V3M16 6.6V2" />
+    </svg>
+  )
+}
+
+/** 音阶与调式图标（阶梯式上行的音阶） */
+function ScaleIcon(): ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 19h16" />
+      <path d="M5 16h2M8.5 14h2M12 12h2M15.5 10h2M19 8h1" />
+      <path d="M6 13V9M9.5 11V7M13 9V5M16.5 7V3" />
     </svg>
   )
 }
@@ -116,7 +127,7 @@ function ArrowIcon(): ReactElement {
   )
 }
 
-/** 三个练习模块的统计展示配置 */
+/** 四个练习模块的统计展示配置 */
 const MODULE_STATS: readonly ModuleStatConfig[] = [
   {
     moduleId: 'note-reading',
@@ -138,6 +149,13 @@ const MODULE_STATS: readonly ModuleStatConfig[] = [
     icon: <ChordIcon />,
     tone: 'teal',
     barTone: 'success',
+  },
+  {
+    moduleId: 'scale-id',
+    title: '音阶与调式',
+    icon: <ScaleIcon />,
+    tone: 'violet',
+    barTone: 'primary',
   },
 ]
 
@@ -286,7 +304,7 @@ export default function StatsPage(): ReactElement {
       <section className="card stats-modules" aria-labelledby="stats-modules-title">
         <header className="stats-section-head">
           <h2 id="stats-modules-title">分模块正确率</h2>
-          <p className="muted stats-section-head__hint">看看三个模块各自的表现</p>
+          <p className="muted stats-section-head__hint">看看四个模块各自的表现</p>
         </header>
 
         <div className="stats-module-list">

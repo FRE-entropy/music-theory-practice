@@ -54,7 +54,7 @@ interface ModuleCardConfig {
   moduleId: ModuleId
   title: string
   icon: ReactNode
-  tone: 'indigo' | 'amber' | 'teal'
+  tone: 'indigo' | 'amber' | 'teal' | 'violet'
   visual: ModeContent
   ear: ModeContent
 }
@@ -107,6 +107,17 @@ function ChordIcon(): ReactElement {
   )
 }
 
+/** 音阶与调式图标（阶梯式上行的音阶） */
+function ScaleIcon(): ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 19h16" />
+      <path d="M5 16h2M8.5 14h2M12 12h2M15.5 10h2M19 8h1" />
+      <path d="M6 13V9M9.5 11V7M13 9V5M16.5 7V3" />
+    </svg>
+  )
+}
+
 /** 错题本图标（线性书本 + 书签） */
 function MistakesIcon(): ReactElement {
   return (
@@ -149,7 +160,7 @@ function SpeakerIcon(): ReactElement {
   )
 }
 
-/** 两个练习模块的配置（分别提供看谱与听音两种文案） */
+/** 四个练习模块的配置（分别提供看谱与听音两种文案） */
 const MODULE_CARDS: readonly ModuleCardConfig[] = [
   {
     moduleId: 'note-reading',
@@ -214,6 +225,28 @@ const MODULE_CARDS: readonly ModuleCardConfig[] = [
         { difficulty: 'basic', name: '入门', desc: '大三/小三和弦 · 原位' },
         { difficulty: 'intermediate', name: '进阶', desc: '加入减三/增三 · 含第一转位' },
         { difficulty: 'advanced', name: '挑战', desc: '加入常见七和弦 · 含转位' },
+      ],
+    },
+  },
+  {
+    moduleId: 'scale-id',
+    title: '音阶与调式',
+    icon: <ScaleIcon />,
+    tone: 'violet',
+    visual: {
+      desc: '看谱面音阶，判断大小调、中古调式与五声音阶',
+      entries: [
+        { difficulty: 'basic', name: '入门', desc: '大调/自然小调/和声小调/小调五声' },
+        { difficulty: 'intermediate', name: '进阶', desc: '加入大调五声/旋律小调/多利亚/混合利底亚' },
+        { difficulty: 'advanced', name: '挑战', desc: '中古调式 · 布鲁斯 · 全音阶/半音阶 · 日本音阶' },
+      ],
+    },
+    ear: {
+      desc: '听一段上行的音阶，判断它属于什么音阶或调式',
+      entries: [
+        { difficulty: 'basic', name: '入门', desc: '大调/自然小调/和声小调/小调五声' },
+        { difficulty: 'intermediate', name: '进阶', desc: '加入大调五声/旋律小调/多利亚/混合利底亚' },
+        { difficulty: 'advanced', name: '挑战', desc: '中古调式 · 布鲁斯 · 全音阶/半音阶 · 日本音阶' },
       ],
     },
   },
@@ -399,7 +432,7 @@ export default function HomePage(): ReactElement {
         </p>
       </section>
 
-      {/* 两个练习模块：按当前模式进入对应练习 */}
+      {/* 四个练习模块：按当前模式进入对应练习 */}
       <div className="home-modules">
         {MODULE_CARDS.map((config) => {
           const moduleStat = stats.byModule[config.moduleId]

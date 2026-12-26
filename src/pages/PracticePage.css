@@ -253,6 +253,11 @@
   letter-spacing: -0.01em;
 }
 
+/* 音阶与调式选项：名称较长，适当收紧行高 */
+.practice-options--scale .practice-option__label {
+  line-height: 1.2;
+}
+
 /* 较长的合并选项文案（如等音 C♯/D♭（升do/降re））分两行居中显示 */
 .practice-option__label--long {
   display: flex;
@@ -749,6 +754,16 @@
 
   .practice-options--note .practice-option__mark {
     font-size: 0.72rem;
+  }
+
+  /* 音阶与调式按钮：三列下尽量单行或两行显示完整名称 */
+  .practice-options--scale .practice-option {
+    padding: 4px 2px;
+  }
+
+  .practice-options--scale .practice-option__label {
+    font-size: 0.86rem;
+    line-height: 1.15;
   }
 
   .practice-option__mark {

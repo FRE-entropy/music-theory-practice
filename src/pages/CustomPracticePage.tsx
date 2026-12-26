@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import type { ChordInversion, ChordQualityId, Clef, IntervalId, ModuleId } from '../core/types'
+import type { ChordInversion, ChordQualityId, Clef, IntervalId, ModuleId, ScaleId } from '../core/types'
 import { CHORDS, CHORD_QUALITIES } from '../core/chords'
 import { INTERVALS, INTERVAL_IDS, INTERVAL_POOLS } from '../core/intervals'
+import { SCALES, SCALE_IDS, SCALE_POOLS } from '../core/scales'
 import {
   CLEF_VALUES,
   MODE_VALUES,
@@ -23,6 +24,7 @@ const MODULE_NAMES: Record<ModuleId, string> = {
   'note-reading': '音符认读',
   'interval-id': '音程识别',
   'chord-id': '和弦识别',
+  'scale-id': '音阶与调式',
 }
 
 /** 谱号名称 */
@@ -50,7 +52,7 @@ const STORAGE_PREFIX = 'mtp:custom-config:'
 
 /** 解析模块参数 */
 function parseModuleParam(value: string | null): ModuleId {
-  if (value === 'interval-id' || value === 'chord-id') return value
+  if (value === 'interval-id' || value === 'chord-id' || value === 'scale-id') return value
   return 'note-reading'
 }
 
@@ -389,6 +391,73 @@ export default function CustomPracticePage(): ReactElement {
                 }
               >
                 包含变化音（♯ / ♭）
+              </ChipButton>
+            </FieldGroup>
+          </>
+        )}
+
+        {config.module === 'scale-id' && (
+          <>
+            <FieldGroup title="音阶与调式" hint="至少选择两种，选项只包含所选音阶与调式">
+              {SCALE_IDS.map((id) => (
+                <ChipButton
+                  key={id}
+                  active={config.scales.includes(id)}
+                  onClick={() =>
+                    updateConfig({
+                      ...config,
+                      scales: toggleValue(config.scales, id as ScaleId),
+                    })
+                  }
+                >
+                  {SCALES[id].name}
+                </ChipButton>
+              ))}
+            </FieldGroup>
+            <div className="custom-quick-actions">
+              <button
+                type="button"
+                className="btn btn-ghost custom-quick-btn"
+                onClick={() => updateConfig({ ...config, scales: [...SCALE_IDS] })}
+              >
+                全选音阶
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost custom-quick-btn"
+                onClick={() => updateConfig({ ...config, scales: [...SCALE_POOLS.basic] })}
+              >
+                仅基础音阶
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost custom-quick-btn"
+                onClick={() => updateConfig({ ...config, scales: [...SCALE_POOLS.intermediate] })}
+              >
+                基础 + 进阶
+              </button>
+            </div>
+
+            <FieldGroup title="谱号" hint="可同时选择高音与低音谱号">
+              {CLEF_VALUES.map((clef) => (
+                <ChipButton
+                  key={clef}
+                  active={config.clefs.includes(clef)}
+                  onClick={() => updateConfig({ ...config, clefs: toggleValue(config.clefs, clef) })}
+                >
+                  {CLEF_LABELS[clef]}
+                </ChipButton>
+              ))}
+            </FieldGroup>
+
+            <FieldGroup title="变音" hint="开启后主音可能带升号或降号">
+              <ChipButton
+                active={config.includeAccidentals}
+                onClick={() =>
+                  updateConfig({ ...config, includeAccidentals: !config.includeAccidentals })
+                }
+              >
+                包含变化音主音（♯ / ♭）
               </ChipButton>
             </FieldGroup>
           </>

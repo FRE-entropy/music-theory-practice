@@ -270,11 +270,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;
   }
-
-  /* 第三个模块（和弦识别）占满整行，避免两列布局下留下空缺 */
-  .home-modules > .home-module:nth-child(3) {
-    grid-column: 1 / -1;
-  }
 }
 
 .home-module {
@@ -310,6 +305,11 @@
   background-image: linear-gradient(160deg, rgba(47, 143, 91, 0.09), rgba(255, 255, 255, 0) 46%);
 }
 
+.home-module--violet {
+  border-top: 4px solid #7a5cc4;
+  background-image: linear-gradient(160deg, rgba(122, 92, 196, 0.1), rgba(255, 255, 255, 0) 46%);
+}
+
 .home-module__head {
   display: flex;
   align-items: center;
@@ -339,6 +339,11 @@
 .home-module--teal .home-module__icon {
   background-color: var(--color-success-soft);
   color: var(--color-success);
+}
+
+.home-module--violet .home-module__icon {
+  background-color: #efe9fb;
+  color: #7a5cc4;
 }
 
 .home-module__titles {
@@ -375,9 +380,14 @@
   color: var(--color-success);
 }
 
+.home-module--violet .home-module__stat {
+  color: #6b4fb0;
+}
+
 .home-module--indigo .home-module__stat.is-empty,
 .home-module--amber .home-module__stat.is-empty,
-.home-module--teal .home-module__stat.is-empty {
+.home-module--teal .home-module__stat.is-empty,
+.home-module--violet .home-module__stat.is-empty {
   color: var(--color-text-muted);
   font-weight: 500;
 }
@@ -439,6 +449,10 @@
   color: var(--color-success);
 }
 
+.home-module--violet .home-entry--custom .home-entry__name {
+  color: #6b4fb0;
+}
+
 @media (hover: hover) {
   .home-module--amber .home-entry:hover {
     border-color: var(--color-accent);
@@ -448,6 +462,11 @@
   .home-module--teal .home-entry:hover {
     border-color: var(--color-success);
     background-color: var(--color-success-soft);
+  }
+
+  .home-module--violet .home-entry:hover {
+    border-color: #7a5cc4;
+    background-color: #efe9fb;
   }
 }
 
@@ -473,6 +492,11 @@
 .home-module--teal .home-entry__name {
   background-color: var(--color-success-soft);
   color: var(--color-success);
+}
+
+.home-module--violet .home-entry__name {
+  background-color: #efe9fb;
+  color: #6b4fb0;
 }
 
 .home-entry__desc {

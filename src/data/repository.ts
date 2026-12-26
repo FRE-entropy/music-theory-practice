@@ -44,6 +44,7 @@ export function createInitialState(now?: number): PracticeState {
         'note-reading': { answered: 0, correct: 0 },
         'interval-id': { answered: 0, correct: 0 },
         'chord-id': { answered: 0, correct: 0 },
+        'scale-id': { answered: 0, correct: 0 },
       },
       daily: {},
     },
@@ -57,7 +58,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** 是否为合法模块标识 */
 function isModuleId(value: unknown): value is ModuleId {
-  return value === 'note-reading' || value === 'interval-id' || value === 'chord-id'
+  return (
+    value === 'note-reading' ||
+    value === 'interval-id' ||
+    value === 'chord-id' ||
+    value === 'scale-id'
+  )
 }
 
 /** 是否为合法难度等级 */
@@ -154,6 +160,7 @@ function countHistoryTotals(history: AnswerRecord[]): PracticeState['totals'] {
       'note-reading': { answered: 0, correct: 0 },
       'interval-id': { answered: 0, correct: 0 },
       'chord-id': { answered: 0, correct: 0 },
+      'scale-id': { answered: 0, correct: 0 },
     },
     daily: {},
   }
@@ -225,6 +232,7 @@ export function normalizeState(raw: unknown, now?: number): PracticeState {
         'note-reading': normalizeModuleTotals(rawByModule['note-reading']),
         'interval-id': normalizeModuleTotals(rawByModule['interval-id']),
         'chord-id': normalizeModuleTotals(rawByModule['chord-id']),
+        'scale-id': normalizeModuleTotals(rawByModule['scale-id']),
       },
       daily: normalizeDaily(rawTotals.daily),
     },

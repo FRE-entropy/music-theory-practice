@@ -7,6 +7,7 @@ import type {
   NoteReadingQuestion,
   PitchClassId,
   Question,
+  ScaleId,
 } from './types'
 import {
   ALLOWED_PITCH_CLASSES,
@@ -17,6 +18,7 @@ import {
 } from './notes'
 import { INTERVALS } from './intervals'
 import { CHORDS } from './chords'
+import { SCALES } from './scales'
 
 /** 判断是否为三全音（增四度或减五度） */
 export function isTritone(intervalId: string): boolean {
@@ -96,7 +98,7 @@ export function getEarIntervalOptions(question: IntervalQuestion): string[] {
   return options
 }
 
-/** 听音模式下的选项列表：和弦题各性质听感不同，无需合并 */
+/** 听音模式下的选项列表：和弦题与音阶题各类型听感不同，无需合并 */
 export function getEarOptions(question: Question): string[] {
   if (question.module === 'note-reading') return getEarNoteOptions(question)
   if (question.module === 'interval-id') return getEarIntervalOptions(question)
@@ -114,6 +116,9 @@ export function getEarOptionLabel(
   }
   if (question.module === 'interval-id') {
     return getEarIntervalLabel(optionId)
+  }
+  if (question.module === 'scale-id') {
+    return SCALES[optionId as ScaleId].name
   }
   return CHORDS[optionId as ChordQualityId].name
 }

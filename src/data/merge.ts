@@ -121,6 +121,7 @@ function countRecords(records: AnswerRecord[]): RecordCounts {
       'note-reading': { answered: 0, correct: 0 },
       'interval-id': { answered: 0, correct: 0 },
       'chord-id': { answered: 0, correct: 0 },
+      'scale-id': { answered: 0, correct: 0 },
     },
     daily: {},
   }
@@ -223,6 +224,7 @@ function mergeTotals(
       'note-reading': mergeModule('note-reading'),
       'interval-id': mergeModule('interval-id'),
       'chord-id': mergeModule('chord-id'),
+      'scale-id': mergeModule('scale-id'),
     },
     daily,
   }

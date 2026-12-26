@@ -16,6 +16,8 @@ export interface StaffNoteProps {
   clef: Clef
   /** 1 个音为单音题；2 个音为和声音程（上下叠放） */
   notes: Pitch[]
+  /** 横向依次排列多个音（用于音阶展示），默认 false 时按和声叠放 */
+  sequence?: boolean
   /** 是否高亮强调（可选，如答对/答错状态），默认 false */
   highlight?: boolean
   /** 屏幕阅读器描述，不要包含答案音名 */
@@ -30,6 +32,18 @@ const VIEW_HEIGHT = 200
 /** 谱线左右端点 */
 const STAFF_X_START = 14
 const STAFF_X_END = 326
+/** 音阶横向排列：起始横坐标、右侧留白、基础间距与带变音记号时的额外间距 */
+const SEQUENCE_START_X = 96
+/** 首个音带变音记号时向右让出的距离，避免与谱号重叠 */
+const SEQUENCE_ACCIDENTAL_LEAD = 26
+const SEQUENCE_RIGHT_PADDING = 24
+const SEQUENCE_BASE_GAP = 24
+const SEQUENCE_ACCIDENTAL_EXTRA = 24
+
+/** 音阶横向排列的起始横坐标（首音有变音记号时右移） */
+function sequenceStartX(notes: Pitch[]): number {
+  return SEQUENCE_START_X + (notes.length > 0 && notes[0].accidental !== 0 ? SEQUENCE_ACCIDENTAL_LEAD : 0)
+}
 /** 五条谱线的 y 坐标（自上而下），线距 20，半格 10 */
 const STAFF_LINE_YS = [56, 76, 96, 116, 136] as const
 /** 最下面一条线（位置 0）对应的 y 坐标 */
@@ -157,25 +171,77 @@ function layoutNotes(clef: Clef, notes: Pitch[]): PositionedNote[] {
   })
 }
 
+/** 计算音阶横向排列的每个音位置：按最小间距排布，再把剩余空间均分到各间距 */
+function layoutSequenceNotes(clef: Clef, notes: Pitch[], viewWidth: number): PositionedNote[] {
+  const startX = sequenceStartX(notes)
+  const rightX = viewWidth - SEQUENCE_RIGHT_PADDING
+  const gaps = notes.slice(1).map((pitch) => {
+    return SEQUENCE_BASE_GAP + (pitch.accidental !== 0 ? SEQUENCE_ACCIDENTAL_EXTRA : 0)
+  })
+  const minimumSpan = gaps.reduce((sum, gap) => sum + gap, 0)
+  const available = Math.max(0, rightX - startX)
+  const extraPerGap = gaps.length > 0 ? Math.max(0, available - minimumSpan) / gaps.length : 0
+
+  const xs: number[] = [startX]
+  let cursor = startX
+  for (const gap of gaps) {
+    cursor += gap + extraPerGap
+    xs.push(cursor)
+  }
+
+  return notes.map((pitch, index) => {
+    const x = xs[index]
+    const position = staffPosition(clef, pitch)
+    const accidentalX =
+      pitch.accidental === 0 ? x : accidentalLeftX(x, pitch.accidental)
+    return {
+      pitch,
+      position,
+      x,
+      y: positionToY(position),
+      accidentalX,
+      ledgerLines: ledgerLinePositions(clef, pitch),
+    }
+  })
+}
+
 /* ---------- 组件主体 ---------- */
 
 export function StaffNote({
   clef,
   notes,
+  sequence = false,
   highlight = false,
   ariaLabel,
   className,
 }: StaffNoteProps): ReactElement {
-  const positioned = layoutNotes(clef, notes)
+  // 音阶横向排列时按音符数量与变音记号动态扩展画布宽度，避免符头与变音记号重叠
+  const sequenceWidth = sequence
+    ? sequenceStartX(notes) +
+      notes
+        .slice(1)
+        .reduce(
+          (sum, pitch) =>
+            sum + SEQUENCE_BASE_GAP + (pitch.accidental !== 0 ? SEQUENCE_ACCIDENTAL_EXTRA : 0),
+          0,
+        ) +
+      SEQUENCE_RIGHT_PADDING
+    : VIEW_WIDTH
+  const viewWidth = Math.max(VIEW_WIDTH, sequenceWidth)
+  const staffXEnd = sequence ? viewWidth - 14 : STAFF_X_END
+  const positioned = sequence
+    ? layoutSequenceNotes(clef, notes, viewWidth)
+    : layoutNotes(clef, notes)
   // 高亮时符头与变音记号使用主色强调
   const inkColor = highlight ? 'var(--color-primary)' : 'var(--color-text)'
-  const label = ariaLabel ?? (notes.length > 1 ? '五线谱音程' : '五线谱音符')
+  const label =
+    ariaLabel ?? (sequence ? '五线谱音阶' : notes.length > 1 ? '五线谱音程' : '五线谱音符')
   const rootClassName = className ? `staff-note ${className}` : 'staff-note'
 
   return (
     <svg
       className={rootClassName}
-      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+      viewBox={`0 0 ${viewWidth} ${VIEW_HEIGHT}`}
       width="100%"
       role="img"
       aria-label={label}
@@ -184,7 +250,7 @@ export function StaffNote({
       {/* 五条谱线 */}
       <g stroke="var(--color-text-secondary)" strokeWidth={1.6} strokeLinecap="round">
         {STAFF_LINE_YS.map((y) => (
-          <line key={y} x1={STAFF_X_START} y1={y} x2={STAFF_X_END} y2={y} />
+          <line key={y} x1={STAFF_X_START} y1={y} x2={staffXEnd} y2={y} />
         ))}
       </g>
 

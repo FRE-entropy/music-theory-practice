@@ -55,8 +55,19 @@
 
 .mistakes-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+@media (max-width: 420px) {
+  .mistakes-tabs {
+    gap: 6px;
+  }
+
+  .mistakes-tab {
+    padding: var(--space-1) 2px;
+    font-size: var(--font-size-xs);
+  }
 }
 
 .mistakes-tab {
@@ -183,6 +194,11 @@
 .mistakes-tag--module-chord-id {
   background-color: var(--color-success-soft);
   color: var(--color-success);
+}
+
+.mistakes-tag--module-scale-id {
+  background-color: #efe9fb;
+  color: #6b4fb0;
 }
 
 /* 难度配色：入门绿、进阶琥珀、挑战红 */

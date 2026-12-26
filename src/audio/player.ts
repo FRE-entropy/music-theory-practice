@@ -80,6 +80,8 @@ let audioContext: AudioContext | null = null
 let masterInput: GainNode | null = null
 /** 已调度但尚未结束的音源集合，便于统一停止 */
 const activeSources = new Set<AudioBufferSourceNode | OscillatorNode>()
+/** 播放代次：每次停止或开始新播放时递增，用于忽略已过期的异步调度 */
+let playbackGeneration = 0
 
 /** 原始 MP3 字节缓存（按锚点 MIDI 索引） */
 const rawSampleCache = new Map<number, ArrayBuffer>()
@@ -353,8 +355,12 @@ export function playMidi(midi: number, options: ToneOptions = {}): void {
     if (!Number.isFinite(midi)) return
     const ctx = getContext()
     if (!ctx) return
+    // 新播放先停止旧声音，避免点击选项或连续试听时重叠
+    stopAllAudio()
+    const generation = playbackGeneration
     const anchor = findAnchor(midi)
     void loadSampleBuffer(anchor).then((buffer) => {
+      if (generation !== playbackGeneration) return
       try {
         if (buffer) {
           scheduleSample(ctx, buffer, midi, anchor.midi, {
@@ -389,6 +395,9 @@ export function playMidiSequence(
     if (validMidis.length === 0) return
     const ctx = getContext()
     if (!ctx) return
+    // 新播放先停止旧声音，避免点击选项或连续试听时重叠
+    stopAllAudio()
+    const generation = playbackGeneration
 
     const noteDuration = Math.max(
       options.noteDuration ?? DEFAULT_SEQUENCE_NOTE_DURATION,
@@ -401,6 +410,7 @@ export function playMidiSequence(
 
     const prepared = validMidis.map((midi) => ({ midi, anchor: findAnchor(midi) }))
     void Promise.all(prepared.map((item) => loadSampleBuffer(item.anchor))).then((buffers) => {
+      if (generation !== playbackGeneration) return
       try {
         prepared.forEach((item, index) => {
           const when = SEQUENCE_START_DELAY + index * onsetStep
@@ -438,12 +448,16 @@ export function playMidiChord(
     if (validMidis.length === 0) return
     const ctx = getContext()
     if (!ctx) return
+    // 新播放先停止旧声音，避免点击选项或连续试听时重叠
+    stopAllAudio()
+    const generation = playbackGeneration
 
     const duration = Math.max(options.duration ?? DEFAULT_CHORD_DURATION, MIN_DURATION)
     const volume = options.volume ?? DEFAULT_CHORD_VOLUME
     const prepared = validMidis.map((midi) => ({ midi, anchor: findAnchor(midi) }))
 
     void Promise.all(prepared.map((item) => loadSampleBuffer(item.anchor))).then((buffers) => {
+      if (generation !== playbackGeneration) return
       try {
         prepared.forEach((item, index) => {
           const buffer = buffers[index]
@@ -479,15 +493,19 @@ export function playPitch(pitch: Pitch, options?: ToneOptions): void {
   }
 }
 
-/** 按顺序或同时播放一组具体音高 */
-export function playPitches(pitches: Pitch[], mode: 'sequential' | 'together'): void {
+/** 按顺序或同时播放一组具体音高；顺序播放时可指定每个音的时长与间隔 */
+export function playPitches(
+  pitches: Pitch[],
+  mode: 'sequential' | 'together',
+  sequenceOptions?: { noteDuration?: number; gap?: number; volume?: number },
+): void {
   try {
     if (pitches.length === 0) return
     const midis = pitches.map((pitch) => pitchToMidi(pitch))
     if (mode === 'together') {
       playMidiChord(midis)
     } else {
-      playMidiSequence(midis)
+      playMidiSequence(midis, sequenceOptions)
     }
   } catch {
     // 音频播放失败不影响答题流程
@@ -496,6 +514,8 @@ export function playPitches(pitches: Pitch[], mode: 'sequential' | 'together'): 
 
 /** 停止所有正在播放或已调度的声音；保留 AudioContext 与已解码采样，之后可立即继续播放 */
 export function stopAllAudio(): void {
+  // 递增代次，让尚未完成加载的旧播放任务在回调中直接退出
+  playbackGeneration += 1
   activeSources.forEach((source) => {
     try {
       source.onended = null

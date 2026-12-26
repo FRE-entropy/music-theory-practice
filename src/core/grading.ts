@@ -10,10 +10,13 @@ import type {
   Pitch,
   PitchClassId,
   Question,
+  ScaleId,
+  ScaleQuestion,
 } from './types'
 import { formatPitch, formatPitchClass, pitchClassId } from './notes'
 import { INTERVALS } from './intervals'
 import { CHORDS, getChordInversionLabel } from './chords'
+import { SCALES } from './scales'
 
 /** 判断答案是否正确：与正确答案严格相等 */
 export function checkAnswer(question: Question, answer: string): boolean {
@@ -112,13 +115,44 @@ export function getChordFeedback(question: ChordQuestion): ChordFeedback {
   }
 }
 
-/** 选项显示文本：音符题按显示模式格式化音名；音程题与和弦题返回中文名称 */
+/** 音阶题反馈信息 */
+export interface ScaleFeedback {
+  scaleId: ScaleId
+  name: string // 如 和声小调
+  tonic: Pitch
+  tonicLabel: string // 如 C4
+  notes: Pitch[]
+  noteLabels: string[] // 如 ['C4', 'D4', ...]
+  summary: string // 如 和声小调（主音 C4）
+}
+
+/** 生成音阶题反馈信息 */
+export function getScaleFeedback(question: ScaleQuestion): ScaleFeedback {
+  const def = SCALES[question.scaleId]
+  const tonicLabel = formatPitch(question.tonic)
+  const noteLabels = question.notes.map(formatPitch)
+
+  return {
+    scaleId: question.scaleId,
+    name: def.name,
+    tonic: question.tonic,
+    tonicLabel,
+    notes: question.notes,
+    noteLabels,
+    summary: `${def.name}（主音 ${tonicLabel}）`,
+  }
+}
+
+/** 选项显示文本：音符题按显示模式格式化音名；音程题、和弦题与音阶题返回中文名称 */
 export function getOptionLabel(question: Question, optionId: string, displayMode: DisplayMode): string {
   if (question.module === 'note-reading') {
     return formatPitchClass(optionId, displayMode)
   }
   if (question.module === 'interval-id') {
     return INTERVALS[optionId as IntervalId].name
+  }
+  if (question.module === 'scale-id') {
+    return SCALES[optionId as ScaleId].name
   }
   return CHORDS[optionId as ChordQualityId].name
 }
@@ -131,6 +165,9 @@ export function getCorrectAnswerLabel(question: Question, displayMode: DisplayMo
   if (question.module === 'interval-id') {
     return INTERVALS[question.correctAnswer].name
   }
+  if (question.module === 'scale-id') {
+    return SCALES[question.correctAnswer].name
+  }
   return CHORDS[question.correctAnswer].name
 }
 
@@ -138,5 +175,6 @@ export function getCorrectAnswerLabel(question: Question, displayMode: DisplayMo
 export function getQuestionPrompt(question: Question): string {
   if (question.module === 'note-reading') return '这个音的音名是？'
   if (question.module === 'interval-id') return '这两个音构成什么音程？'
-  return '这个和弦是什么类型？'
+  if (question.module === 'chord-id') return '这个和弦是什么类型？'
+  return '这个音阶属于什么类型？'
 }

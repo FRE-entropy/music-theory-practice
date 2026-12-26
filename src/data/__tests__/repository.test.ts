@@ -124,6 +124,7 @@ describe('createInitialState 初始状态', () => {
           'note-reading': { answered: 0, correct: 0 },
           'interval-id': { answered: 0, correct: 0 },
           'chord-id': { answered: 0, correct: 0 },
+          'scale-id': { answered: 0, correct: 0 },
         },
         daily: {},
       },
@@ -228,6 +229,7 @@ describe('normalizeState 规范化', () => {
           'note-reading': { answered: 2, correct: 1 },
           'interval-id': { answered: 0, correct: 0 },
           'chord-id': { answered: 0, correct: 0 },
+          'scale-id': { answered: 0, correct: 0 },
         },
         daily: { '2026-12-22': { answered: 2, correct: 1 } },
       },
@@ -262,6 +264,7 @@ describe('normalizeState 规范化', () => {
         'note-reading': { answered: 3, correct: 2 },
         'interval-id': { answered: 0, correct: 0 },
         'chord-id': { answered: 0, correct: 0 },
+        'scale-id': { answered: 0, correct: 0 },
       },
       daily: { '2026-12-22': { answered: 3, correct: 2 } },
     })
@@ -381,6 +384,7 @@ describe('normalizeState 规范化', () => {
         'note-reading': { answered: 0, correct: 0 },
         'interval-id': { answered: 3, correct: 2 },
         'chord-id': { answered: 0, correct: 0 },
+        'scale-id': { answered: 0, correct: 0 },
       },
       daily: { '2026-12-22': { answered: 3, correct: 2 } },
     })

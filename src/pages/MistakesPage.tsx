@@ -16,6 +16,7 @@ import {
   getIntervalFeedback,
   getNoteFeedback,
   getQuestionPrompt,
+  getScaleFeedback,
 } from '../core/grading'
 import { pitchToMidi } from '../core/notes'
 import { getMistakes } from '../data/progress'
@@ -30,6 +31,7 @@ const MODULE_NAMES: Record<ModuleId, string> = {
   'note-reading': '音符认读',
   'interval-id': '音程识别',
   'chord-id': '和弦识别',
+  'scale-id': '音阶与调式',
 }
 
 /** 难度中文名 */
@@ -45,6 +47,7 @@ const FILTER_OPTIONS: readonly { value: MistakeFilter; label: string }[] = [
   { value: 'note-reading', label: '音符认读' },
   { value: 'interval-id', label: '音程识别' },
   { value: 'chord-id', label: '和弦识别' },
+  { value: 'scale-id', label: '音阶调式' },
 ]
 
 /** 谱号中文名 */
@@ -63,7 +66,7 @@ function formatMistakeTime(timestamp: number): string {
 
 /** 判断题目预览是否使用钢琴键盘（键盘类音程题与和弦题） */
 function isKeyboardQuestion(question: Question): boolean {
-  if (question.module === 'note-reading') return false
+  if (question.module === 'note-reading' || question.module === 'scale-id') return false
   return !(question.mode === 'staff' && question.clef)
 }
 
@@ -75,6 +78,9 @@ function getMistakeAnalysis(question: Question): string {
   }
   if (question.module === 'interval-id') {
     return getIntervalFeedback(question).summary
+  }
+  if (question.module === 'scale-id') {
+    return getScaleFeedback(question).summary
   }
   return getChordFeedback(question).summary
 }
@@ -171,6 +177,13 @@ function MistakePreview({ question }: { question: Question }): ReactElement {
       </div>
     )
   }
+  if (question.module === 'scale-id') {
+    return (
+      <div className="mistakes-preview mistakes-preview--staff">
+        <StaffNote clef={question.clef} notes={question.notes} sequence ariaLabel="五线谱音阶" />
+      </div>
+    )
+  }
   if (question.mode === 'staff' && question.clef) {
     return (
       <div className="mistakes-preview mistakes-preview--staff">
@@ -260,6 +273,7 @@ export default function MistakesPage(): ReactElement {
     'note-reading': 0,
     'interval-id': 0,
     'chord-id': 0,
+    'scale-id': 0,
   }
   for (const item of state.mistakes) {
     counts[item.moduleId] += 1

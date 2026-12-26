@@ -13,6 +13,8 @@ import type {
   Pitch,
   PitchClassId,
   Question,
+  ScaleId,
+  ScaleQuestion,
 } from './types'
 import {
   ALLOWED_PITCH_CLASSES,
@@ -32,11 +34,13 @@ import {
   TRIAD_INVERSIONS,
   buildChordPitches,
 } from './chords'
+import { SCALE_IDS, SCALE_POOLS, buildScalePitches } from './scales'
 import type {
   ChordCustomConfig,
   CustomConfig,
   IntervalCustomConfig,
   NoteCustomConfig,
+  ScaleCustomConfig,
 } from './custom'
 import { getCustomQuestionDifficulty } from './custom'
 
@@ -95,6 +99,9 @@ export function questionKey(question: Question): string {
   }
   if (question.module === 'interval-id') {
     return `interval-id|${question.difficulty}|${question.mode}|${question.clef ?? 'none'}|${pitchClassId(question.lower)}${question.lower.octave}-${pitchClassId(question.upper)}${question.upper.octave}`
+  }
+  if (question.module === 'scale-id') {
+    return `scale-id|${question.difficulty}|${question.clef}|${question.scaleId}|${pitchClassId(question.tonic)}${question.tonic.octave}`
   }
   const notesKey = question.notes
     .map((pitch) => `${pitchClassId(pitch)}${pitch.octave}`)
@@ -370,6 +377,82 @@ export function generateChordQuestion(
   }
 }
 
+/** 音阶题候选项 */
+interface ScaleCandidate {
+  tonic: Pitch
+  notes: Pitch[]
+  scaleId: ScaleId
+  clef: Clef
+}
+
+/** 枚举指定音阶池、谱号与变音范围下的全部合法音阶题候选 */
+function enumerateScaleCandidatesFor(
+  scales: readonly ScaleId[],
+  clefs: readonly Clef[],
+  includeAccidentals: boolean,
+): ScaleCandidate[] {
+  const tonicPitchClasses = includeAccidentals ? ALLOWED_PITCH_CLASSES : NATURAL_PITCH_CLASSES
+  // 主音只取第 2–4 八度，再由谱表位置范围筛选，避免过高或过低
+  const tonicOctaves = [2, 3, 4]
+  const candidates: ScaleCandidate[] = []
+
+  for (const scaleId of scales) {
+    for (const tonicId of tonicPitchClasses) {
+      const { letter, accidental } = parsePitchClassId(tonicId)
+      for (const octave of tonicOctaves) {
+        const tonic: Pitch = { letter, accidental, octave }
+        let notes: Pitch[]
+        try {
+          notes = buildScalePitches(tonic, scaleId)
+        } catch {
+          // 拼写超出变化音范围，跳过该主音
+          continue
+        }
+        for (const clef of clefs) {
+          const inRange = notes.every((pitch) => {
+            const position = staffPosition(clef, pitch)
+            return position >= STAFF_MIN_POSITION && position <= STAFF_MAX_POSITION
+          })
+          if (!inRange) continue
+          candidates.push({ tonic, notes, scaleId, clef })
+        }
+      }
+    }
+  }
+
+  return candidates
+}
+
+/** 枚举指定难度与谱号下的全部合法音阶题候选 */
+function enumerateScaleCandidates(difficulty: Difficulty, clef: Clef): ScaleCandidate[] {
+  return enumerateScaleCandidatesFor(
+    SCALE_POOLS[difficulty],
+    [clef],
+    difficulty === 'advanced',
+  )
+}
+
+/** 生成一道音阶与调式识别题 */
+export function generateScaleQuestion(
+  difficulty: Difficulty,
+  rng: () => number = Math.random,
+): ScaleQuestion {
+  const clef = pickOne(CLEFS, rng)
+  const candidates = enumerateScaleCandidates(difficulty, clef)
+  const candidate = pickOne(candidates, rng)
+
+  return {
+    module: 'scale-id',
+    difficulty,
+    clef,
+    tonic: candidate.tonic,
+    notes: candidate.notes,
+    scaleId: candidate.scaleId,
+    options: [...SCALE_POOLS[difficulty]],
+    correctAnswer: candidate.scaleId,
+  }
+}
+
 /** 生成一道自定义音符认读题 */
 function generateCustomNoteQuestion(
   config: NoteCustomConfig,
@@ -474,6 +557,29 @@ function generateCustomChordQuestion(
   }
 }
 
+/** 生成一道自定义音阶与调式识别题 */
+function generateCustomScaleQuestion(
+  config: ScaleCustomConfig,
+  rng: () => number,
+): ScaleQuestion {
+  const difficulty = getCustomQuestionDifficulty(config)
+  const candidate = pickOne(
+    enumerateScaleCandidatesFor(config.scales, config.clefs, config.includeAccidentals),
+    rng,
+  )
+
+  return {
+    module: 'scale-id',
+    difficulty,
+    clef: candidate.clef,
+    tonic: candidate.tonic,
+    notes: candidate.notes,
+    scaleId: candidate.scaleId,
+    options: SCALE_IDS.filter((id) => config.scales.includes(id)),
+    correctAnswer: candidate.scaleId,
+  }
+}
+
 /** 按模块与难度生成一道题 */
 export function generateQuestion(
   moduleId: ModuleId,
@@ -482,7 +588,8 @@ export function generateQuestion(
 ): Question {
   if (moduleId === 'note-reading') return generateNoteQuestion(difficulty, rng)
   if (moduleId === 'interval-id') return generateIntervalQuestion(difficulty, rng)
-  return generateChordQuestion(difficulty, rng)
+  if (moduleId === 'chord-id') return generateChordQuestion(difficulty, rng)
+  return generateScaleQuestion(difficulty, rng)
 }
 
 /** 按自定义配置生成一道题 */
@@ -492,7 +599,8 @@ export function generateCustomQuestion(
 ): Question {
   if (config.module === 'note-reading') return generateCustomNoteQuestion(config, rng)
   if (config.module === 'interval-id') return generateCustomIntervalQuestion(config, rng)
-  return generateCustomChordQuestion(config, rng)
+  if (config.module === 'chord-id') return generateCustomChordQuestion(config, rng)
+  return generateCustomScaleQuestion(config, rng)
 }
 
 /** 通用组卷：按 questionKey 尽量去重且避免连续重复 */

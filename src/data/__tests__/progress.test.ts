@@ -492,6 +492,7 @@ describe('getStats 学习统计', () => {
       'note-reading': { answered: 0, correct: 0, accuracy: 0 },
       'interval-id': { answered: 0, correct: 0, accuracy: 0 },
       'chord-id': { answered: 0, correct: 0, accuracy: 0 },
+      'scale-id': { answered: 0, correct: 0, accuracy: 0 },
     })
     expect(stats.last7Days).toHaveLength(7)
     expect(stats.last7Days.map((day) => day.date)).toEqual([
