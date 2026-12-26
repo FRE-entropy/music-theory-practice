@@ -30,7 +30,8 @@ function isSameSettings(a: Settings, b: Settings): boolean {
     a.displayMode === b.displayMode &&
     a.soundEnabled === b.soundEnabled &&
     a.dailyGoal === b.dailyGoal &&
-    a.intervalPlayback === b.intervalPlayback
+    a.intervalPlayback === b.intervalPlayback &&
+    a.autoPlayReferenceTone === b.autoPlayReferenceTone
   )
 }
 

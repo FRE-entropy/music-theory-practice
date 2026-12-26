@@ -133,6 +133,8 @@ export interface Settings {
   soundEnabled: boolean
   dailyGoal: number
   intervalPlayback: IntervalPlayback
+  /** 听音题开始时是否自动播放标准音 A4 */
+  autoPlayReferenceTone: boolean
 }
 
 /** 单模块累计统计 */

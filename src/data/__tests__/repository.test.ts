@@ -101,6 +101,7 @@ describe('createInitialState 初始状态', () => {
       soundEnabled: true,
       dailyGoal: 20,
       intervalPlayback: 'sequential',
+      autoPlayReferenceTone: false,
     })
 
     const state = createInitialState(FIXED_NOW)
@@ -112,6 +113,7 @@ describe('createInitialState 初始状态', () => {
         soundEnabled: true,
         dailyGoal: 20,
         intervalPlayback: 'sequential',
+        autoPlayReferenceTone: false,
       },
       mistakes: [],
       history: [],
@@ -194,6 +196,7 @@ describe('normalizeState 规范化', () => {
         soundEnabled: false,
         dailyGoal: 30,
         intervalPlayback: 'together',
+        autoPlayReferenceTone: false,
       },
       mistakes: [makeMistake()],
       history: [makeRecord(1), makeRecord(2)],
@@ -214,6 +217,7 @@ describe('normalizeState 规范化', () => {
         soundEnabled: false,
         dailyGoal: 30,
         intervalPlayback: 'together',
+        autoPlayReferenceTone: false,
       },
       mistakes: [makeMistake()],
       history: [makeRecord(1), makeRecord(2)],
@@ -366,6 +370,7 @@ describe('normalizeState 规范化', () => {
       soundEnabled: true,
       dailyGoal: 1,
       intervalPlayback: 'sequential',
+      autoPlayReferenceTone: false,
     })
     expect(normalized.mistakes).toEqual([makeMistake()])
     expect(normalized.history).toEqual([makeRecord(1), makeRecord(2)])
@@ -506,6 +511,7 @@ describe('createLocalStorageRepository 本地存储仓库', () => {
       soundEnabled: true,
       dailyGoal: 20,
       intervalPlayback: 'sequential',
+      autoPlayReferenceTone: false,
     })
     expect(loaded.totals.byModule['interval-id']).toEqual({ answered: 0, correct: 0 })
     expect(loaded.history).toEqual([])

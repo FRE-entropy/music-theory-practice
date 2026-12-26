@@ -37,6 +37,9 @@ import './PracticePage.css'
 /** 每轮题目数量 */
 const ROUND_SIZE = 10
 
+/** 标准音 A4（440Hz） */
+const REFERENCE_TONE_PITCH = { letter: 'A', accidental: 0, octave: 4 } as const
+
 /** 会话来源模式：常规练习 / 错题重练入口 */
 type OriginMode = 'practice' | 'mistakes'
 
@@ -284,6 +287,15 @@ function EarPrompt({
             </button>
           </>
         )}
+        <button
+          type="button"
+          className="btn practice-ear__btn practice-ear__btn--reference"
+          onClick={() => playPitch(REFERENCE_TONE_PITCH)}
+          aria-label="播放标准音 A4"
+        >
+          <SpeakerIcon size={18} />
+          标准音
+        </button>
       </div>
 
       <p className="practice-ear__hint muted">
@@ -341,15 +353,40 @@ export default function PracticePage(): ReactElement {
   }, [answered, phase, index])
 
   // 听音模式：每道题出现时自动播放一次题目声音（受音效设置控制，也可手动点击播放）
+  // 开启自动播放标准音时，先播放 A4 标准音，再播放题目声音
   useEffect(() => {
     if (!earMode || phase !== 'answering' || !question) return
     stopAllAudio()
     if (!state.settings.soundEnabled) return
-    const timer = window.setTimeout(() => {
-      playQuestionAudio(question, state.settings.intervalPlayback)
-    }, 320)
-    return () => window.clearTimeout(timer)
-  }, [earMode, phase, index, question, state.settings.soundEnabled, state.settings.intervalPlayback])
+    const timers: number[] = []
+    if (state.settings.autoPlayReferenceTone) {
+      timers.push(
+        window.setTimeout(() => {
+          playPitch(REFERENCE_TONE_PITCH, { duration: 0.7 })
+        }, 320),
+      )
+      timers.push(
+        window.setTimeout(() => {
+          playQuestionAudio(question, state.settings.intervalPlayback)
+        }, 1000),
+      )
+    } else {
+      timers.push(
+        window.setTimeout(() => {
+          playQuestionAudio(question, state.settings.intervalPlayback)
+        }, 320),
+      )
+    }
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [
+    earMode,
+    phase,
+    index,
+    question,
+    state.settings.soundEnabled,
+    state.settings.intervalPlayback,
+    state.settings.autoPlayReferenceTone,
+  ])
 
   // 离开练习页时停止仍在播放的声音
   useEffect(() => {

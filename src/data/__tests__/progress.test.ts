@@ -543,6 +543,7 @@ describe('updateSettings 更新设置', () => {
       soundEnabled: true,
       dailyGoal: 20,
       intervalPlayback: 'sequential',
+      autoPlayReferenceTone: false,
     })
     expect(next.updatedAt).toBe(t1)
     expect(state.settings).toEqual({
@@ -550,6 +551,7 @@ describe('updateSettings 更新设置', () => {
       soundEnabled: true,
       dailyGoal: 20,
       intervalPlayback: 'sequential',
+      autoPlayReferenceTone: false,
     })
     expect(state.updatedAt).toBe(ts(2026, 11, 22, 9))
 
@@ -563,6 +565,7 @@ describe('updateSettings 更新设置', () => {
       soundEnabled: false,
       dailyGoal: 30,
       intervalPlayback: 'together',
+      autoPlayReferenceTone: false,
     })
   })
 

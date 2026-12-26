@@ -148,6 +148,35 @@ export default function SettingsPage(): ReactElement {
 
         <div className="settings-item">
           <div className="settings-item__label">
+            <span className="settings-item__name">自动播放标准音</span>
+            <span className="settings-item__hint muted">
+              听音题开始时先播放标准音 A4，默认关闭；关闭后仍可点击题目中的「标准音」按钮
+            </span>
+          </div>
+          <div className="settings-item__control">
+            <div className="settings-segmented" role="group" aria-label="自动播放标准音">
+              <button
+                type="button"
+                className={`settings-segmented__btn${settings.autoPlayReferenceTone ? ' is-active' : ''}`}
+                aria-pressed={settings.autoPlayReferenceTone}
+                onClick={() => updateSettings({ autoPlayReferenceTone: true })}
+              >
+                开启
+              </button>
+              <button
+                type="button"
+                className={`settings-segmented__btn${!settings.autoPlayReferenceTone ? ' is-active' : ''}`}
+                aria-pressed={!settings.autoPlayReferenceTone}
+                onClick={() => updateSettings({ autoPlayReferenceTone: false })}
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="settings-item">
+          <div className="settings-item__label">
             <span className="settings-item__name">音程默认播放</span>
             <span className="settings-item__hint muted">
               听音题目与作答反馈中，自动播放音程时使用的方式

@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   dailyGoal: 20,
   intervalPlayback: 'sequential',
+  autoPlayReferenceTone: false,
 }
 
 /** 练习数据仓库接口：load 读取状态，save 持久化状态 */
@@ -90,7 +91,11 @@ function normalizeSettings(raw: unknown): Settings {
     source.intervalPlayback === 'sequential' || source.intervalPlayback === 'together'
       ? source.intervalPlayback
       : DEFAULT_SETTINGS.intervalPlayback
-  return { displayMode, soundEnabled, dailyGoal, intervalPlayback }
+  const autoPlayReferenceTone =
+    typeof source.autoPlayReferenceTone === 'boolean'
+      ? source.autoPlayReferenceTone
+      : DEFAULT_SETTINGS.autoPlayReferenceTone
+  return { displayMode, soundEnabled, dailyGoal, intervalPlayback, autoPlayReferenceTone }
 }
 
 /** 校验错题条目基本结构 */
