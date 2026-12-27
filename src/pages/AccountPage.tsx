@@ -82,7 +82,7 @@ export default function AccountPage(): ReactElement {
     }
   }
 
-  /** 退出登录：本地数据保留，云端记录不受影响 */
+  /** 退出登录：清除本机练习记录，云端记录保持不变 */
   const handleSignOut = async (): Promise<void> => {
     if (signingOut) return
     setSigningOut(true)

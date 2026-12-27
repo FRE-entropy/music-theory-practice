@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { Difficulty, ModuleId } from '../core/types'
 import { getStats } from '../data/progress'
 import { useTodayTimestamp } from '../hooks/useTodayTimestamp'
+import { useAuth } from '../state/AuthProvider'
 import { usePractice } from '../state/PracticeProvider'
 import './HomePage.css'
 
@@ -316,8 +317,13 @@ function ModuleCard({
 
 export default function HomePage(): ReactElement {
   const { state } = usePractice()
+  const { initializing, user } = useAuth()
   const now = useTodayTimestamp()
   const stats = getStats(state, now)
+  const accountLabel = user ? (user.email ?? '已登录') : initializing ? '加载中' : '未登录'
+  const accountAriaLabel = user
+    ? `已登录 ${user.email ?? ''}，点击管理账号`
+    : '未登录，点击登录'
   const [mode, setMode] = useState<PracticeMode>(() => loadPracticeMode())
   const goalReached = stats.todayAnswered >= stats.dailyGoal
   const mistakeCount = state.mistakes.length
@@ -342,13 +348,23 @@ export default function HomePage(): ReactElement {
             <p className="muted">每天一点，把乐理练成直觉</p>
           </div>
         </div>
-        <div className="home-streak" aria-label={`连续打卡 ${stats.streakDays} 天`}>
-          <span className="home-streak__icon" aria-hidden="true">
-            <FlameIcon />
-          </span>
-          <span className="home-streak__text">
-            {stats.streakDays > 0 ? `连续 ${stats.streakDays} 天` : '今天开始打卡'}
-          </span>
+        <div className="home-hero__side">
+          <Link
+            to="/account"
+            className={`home-account${user ? ' is-signed-in' : ''}`}
+            aria-label={accountAriaLabel}
+          >
+            <span className="home-account__dot" aria-hidden="true" />
+            <span className="home-account__text">{accountLabel}</span>
+          </Link>
+          <div className="home-streak" aria-label={`连续打卡 ${stats.streakDays} 天`}>
+            <span className="home-streak__icon" aria-hidden="true">
+              <FlameIcon />
+            </span>
+            <span className="home-streak__text">
+              {stats.streakDays > 0 ? `连续 ${stats.streakDays} 天` : '今天开始打卡'}
+            </span>
+          </div>
         </div>
       </header>
 

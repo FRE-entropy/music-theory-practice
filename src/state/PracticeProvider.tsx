@@ -95,6 +95,8 @@ export function PracticeProvider({ children }: { children: ReactNode }): ReactEl
   const pushSnapshot = useCallback(
     async (snapshot: PracticeState, targetUserId: string): Promise<boolean> => {
       const { error } = await upsertCloudState(targetUserId, snapshot)
+      // 上传期间已退出登录或切换账号时，不再回写本地同步状态
+      if (userRef.current !== targetUserId) return false
       if (error) {
         setSyncStatus((prev) => ({ ...prev, phase: 'error', error: `上传云端失败：${error}` }))
         return false
@@ -122,6 +124,8 @@ export function PracticeProvider({ children }: { children: ReactNode }): ReactEl
     } finally {
       syncInFlightRef.current = false
     }
+    // 上传期间已退出登录或切换账号时不再继续调度
+    if (userRef.current !== targetUserId) return
     // 上传期间本地又有新变更时，继续安排下一次上传
     if (ok && serialize(stateRef.current) !== lastSyncedRef.current) {
       scheduleUploadRef.current()
@@ -139,6 +143,8 @@ export function PracticeProvider({ children }: { children: ReactNode }): ReactEl
     let shouldReschedule = false
     try {
       const { data, error } = await fetchCloudState(targetUserId)
+      // 拉取期间已退出登录或切换账号时丢弃本次结果，避免把旧账号记录写回本机
+      if (userRef.current !== targetUserId) return
       if (error) {
         setSyncStatus((prev) => ({ ...prev, phase: 'error', error: `拉取云端记录失败：${error}` }))
         return
@@ -182,8 +188,9 @@ export function PracticeProvider({ children }: { children: ReactNode }): ReactEl
     scheduleUploadRef.current = scheduleUpload
   }, [scheduleUpload])
 
-  // 登录状态变化：登录后拉取合并，退出后重置同步状态
+  // 登录状态变化：登录后拉取合并，退出后清空本机练习记录并重置同步状态
   useEffect(() => {
+    const previousUserId = userRef.current
     userRef.current = userId
     if (!configured) {
       setSyncStatus({ phase: 'disabled', lastSyncedAt: null, error: null })
@@ -194,6 +201,22 @@ export function PracticeProvider({ children }: { children: ReactNode }): ReactEl
       return
     }
     if (!userId) {
+      // 从已登录变为未登录：清除本机练习记录，云端数据保持不变
+      if (previousUserId) {
+        if (uploadTimerRef.current !== null) {
+          window.clearTimeout(uploadTimerRef.current)
+          uploadTimerRef.current = null
+        }
+        const fresh = createInitialState()
+        stateRef.current = fresh
+        setState(fresh)
+        repository.save(fresh)
+        try {
+          globalThis.localStorage?.removeItem(LAST_USER_KEY)
+        } catch {
+          // localStorage 不可用时忽略
+        }
+      }
       lastSyncedRef.current = null
       setSyncStatus({ phase: 'signed-out', lastSyncedAt: null, error: null })
       return
