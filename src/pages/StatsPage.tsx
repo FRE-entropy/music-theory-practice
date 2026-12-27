@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ProgressBar } from '../components'
 import type { ModuleId } from '../core/types'
 import { getStats } from '../data/progress'
+import { getLastPracticePath } from '../data/lastPractice'
 import { useTodayTimestamp } from '../hooks/useTodayTimestamp'
 import { usePractice } from '../state/PracticeProvider'
 import './StatsPage.css'
@@ -171,6 +172,7 @@ export default function StatsPage(): ReactElement {
   const { state } = usePractice()
   const now = useTodayTimestamp()
   const stats = getStats(state, now)
+  const lastPracticePath = getLastPracticePath()
 
   const accuracyPercent = Math.round(stats.accuracy * 100)
   const goalReached = stats.todayAnswered >= stats.dailyGoal
@@ -390,7 +392,7 @@ export default function StatsPage(): ReactElement {
       {/* 空状态引导 / 再练一组 */}
       {hasRecords ? (
         <div className="stats-actions">
-          <Link to="/practice?module=note-reading&difficulty=basic" className="btn btn-block">
+          <Link to={lastPracticePath} className="btn btn-block">
             再练一组
             <ArrowIcon />
           </Link>

@@ -32,6 +32,7 @@ import {
   getEarOptions,
 } from '../core/ear'
 import { getMistakes } from '../data/progress'
+import { saveLastPracticeConfig } from '../data/lastPractice'
 import { playPitch, playPitches, stopAllAudio } from '../audio/player'
 import { usePractice } from '../state/PracticeProvider'
 import './PracticePage.css'
@@ -429,6 +430,18 @@ export default function PracticePage(): ReactElement {
   useEffect(() => {
     return () => stopAllAudio()
   }, [])
+
+  // 记录本次练习配置（含自定义配置与听音模式），供统计页「再练一组」沿用
+  useEffect(() => {
+    if (!session || session.originMode !== 'practice' || session.source !== 'practice') return
+    if (session.moduleId === 'mixed' || session.difficulty === 'mixed') return
+    saveLastPracticeConfig({
+      moduleId: session.moduleId,
+      difficulty: session.customConfig ? 'custom' : session.difficulty,
+      earMode: session.earMode,
+      customConfig: session.customConfig,
+    })
+  }, [session])
 
   // 开始新会话：统一重置所有会话状态
   const startSession = useCallback((nextSession: Session) => {
