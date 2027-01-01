@@ -175,8 +175,8 @@ export default function StatsPage(): ReactElement {
   const lastPracticePath = getLastPracticePath()
 
   const accuracyPercent = Math.round(stats.accuracy * 100)
-  const goalReached = stats.todayAnswered >= stats.dailyGoal
-  const remainingToday = Math.max(0, stats.dailyGoal - stats.todayAnswered)
+  const goalReached = stats.todayCorrect >= stats.dailyGoal
+  const remainingToday = Math.max(0, stats.dailyGoal - stats.todayCorrect)
   const hasRecords = stats.totalAnswered > 0
 
   // 近 7 天柱状图：以最大值作为满高基准，全为 0 时用 1 避免除零
@@ -279,14 +279,14 @@ export default function StatsPage(): ReactElement {
             <span className="stats-metric__label">今日进度</span>
           </div>
           <p className="stats-metric__value stats-metric__value--primary">
-            <strong>{stats.todayAnswered}</strong>
+            <strong>{stats.todayCorrect}</strong>
             <span className="stats-metric__slash" aria-hidden="true">/</span>
             <strong className="stats-metric__goal">{stats.dailyGoal}</strong>
             <span className="stats-metric__unit">题</span>
           </p>
           <div className="stats-metric__bottom">
             <ProgressBar
-              value={stats.todayAnswered}
+              value={stats.todayCorrect}
               max={stats.dailyGoal}
               tone={goalReached ? 'success' : 'primary'}
               label="今日练习进度"

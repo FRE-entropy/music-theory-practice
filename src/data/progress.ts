@@ -186,10 +186,16 @@ export function getMistakes(state: PracticeState, moduleId?: ModuleId | 'all'): 
   return filtered.sort((a, b) => b.lastWrongAt - a.lastWrongAt)
 }
 
-/** 今日已答题数（按本地自然日） */
+/** 今日已答题数（按本地自然日，包含答错） */
 export function getTodayAnswered(state: PracticeState, now?: number): number {
   const dateKey = formatDateKey(new Date(now ?? Date.now()))
   return state.totals.daily[dateKey]?.answered ?? 0
+}
+
+/** 今日答对题数（按本地自然日，用于今日进度；答错不计入） */
+export function getTodayCorrect(state: PracticeState, now?: number): number {
+  const dateKey = formatDateKey(new Date(now ?? Date.now()))
+  return state.totals.daily[dateKey]?.correct ?? 0
 }
 
 /** 连续打卡天数 */
@@ -226,7 +232,10 @@ export interface DayStat {
 
 /** 学习统计汇总 */
 export interface PracticeStats {
+  /** 今日答题总数（答对 + 答错） */
   todayAnswered: number
+  /** 今日答对题数（今日进度，答错不计入） */
+  todayCorrect: number
   dailyGoal: number
   totalAnswered: number
   totalCorrect: number
@@ -240,6 +249,7 @@ export interface PracticeStats {
 export function getStats(state: PracticeState, now?: number): PracticeStats {
   const nowValue = now ?? Date.now()
   const todayAnswered = getTodayAnswered(state, nowValue)
+  const todayCorrect = getTodayCorrect(state, nowValue)
   const totalAnswered = state.totals.answered
   const totalCorrect = state.totals.correct
 
@@ -267,6 +277,7 @@ export function getStats(state: PracticeState, now?: number): PracticeStats {
 
   return {
     todayAnswered,
+    todayCorrect,
     dailyGoal: state.settings.dailyGoal,
     totalAnswered,
     totalCorrect,

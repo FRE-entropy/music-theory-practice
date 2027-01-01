@@ -325,12 +325,12 @@ export default function HomePage(): ReactElement {
     ? `已登录 ${user.email ?? ''}，点击管理账号`
     : '未登录，点击登录'
   const [mode, setMode] = useState<PracticeMode>(() => loadPracticeMode())
-  const goalReached = stats.todayAnswered >= stats.dailyGoal
+  const goalReached = stats.todayCorrect >= stats.dailyGoal
   const mistakeCount = state.mistakes.length
   const accuracyPercent = Math.round(stats.accuracy * 100)
-  const goalRatio = stats.dailyGoal > 0 ? Math.min(1, stats.todayAnswered / stats.dailyGoal) : 0
+  const goalRatio = stats.dailyGoal > 0 ? Math.min(1, stats.todayCorrect / stats.dailyGoal) : 0
   const ringOffset = RING_CIRCUMFERENCE * (1 - goalRatio)
-  const remaining = Math.max(0, stats.dailyGoal - stats.todayAnswered)
+  const remaining = Math.max(0, stats.dailyGoal - stats.todayCorrect)
 
   const handleModeChange = (next: PracticeMode) => {
     setMode(next)
@@ -385,7 +385,7 @@ export default function HomePage(): ReactElement {
               />
             </svg>
             <div className="home-ring__text">
-              <strong>{stats.todayAnswered}</strong>
+              <strong>{stats.todayCorrect}</strong>
               <span>/ {stats.dailyGoal} 题</span>
             </div>
           </div>
@@ -398,7 +398,7 @@ export default function HomePage(): ReactElement {
             <p className="home-today__hint">
               {goalReached
                 ? '今日目标已完成，手感正热，继续保持这份节奏吧！'
-                : `再练 ${remaining} 题即可完成今日目标`}
+                : `再答对 ${remaining} 题即可完成今日目标`}
             </p>
           </div>
         </div>

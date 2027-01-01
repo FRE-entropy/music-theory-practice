@@ -16,6 +16,7 @@ import {
   getStats,
   getStreakDays,
   getTodayAnswered,
+  getTodayCorrect,
   recordAnswer,
   removeMistake,
   updateSettings,
@@ -402,17 +403,20 @@ describe('getStreakDays 连续打卡', () => {
   })
 })
 
-describe('getTodayAnswered', () => {
-  it('仅统计本地当天的作答数', () => {
+describe('getTodayAnswered 与 getTodayCorrect', () => {
+  it('今日作答数包含答错，今日进度只统计答对', () => {
     let state = createInitialState(ts(2026, 11, 1))
     state = answer(state, qC4, 'C', ts(2026, 11, 21, 10))
     state = answer(state, qC4, 'C', ts(2026, 11, 22, 10))
     state = answer(state, qC4, 'D', ts(2026, 11, 22, 11))
 
     expect(getTodayAnswered(state, ts(2026, 11, 22, 23))).toBe(2)
+    expect(getTodayCorrect(state, ts(2026, 11, 22, 23))).toBe(1)
     expect(getTodayAnswered(state, ts(2026, 11, 21, 23))).toBe(1)
-    expect(getTodayAnswered(state, ts(2026, 11, 23, 0, 1))).toBe(0)
+    expect(getTodayCorrect(state, ts(2026, 11, 21, 23))).toBe(1)
+    expect(getTodayCorrect(state, ts(2026, 11, 23, 0, 1))).toBe(0)
     expect(getTodayAnswered(createInitialState(ts(2026, 11, 1)), ts(2026, 11, 22, 10))).toBe(0)
+    expect(getTodayCorrect(createInitialState(ts(2026, 11, 1)), ts(2026, 11, 22, 10))).toBe(0)
   })
 })
 
@@ -435,6 +439,7 @@ describe('getStats 学习统计', () => {
     const stats = getStats(state, now)
 
     expect(stats.todayAnswered).toBe(3)
+    expect(stats.todayCorrect).toBe(2)
     expect(stats.dailyGoal).toBe(15)
     expect(stats.totalAnswered).toBe(6)
     expect(stats.totalCorrect).toBe(4)
@@ -483,6 +488,7 @@ describe('getStats 学习统计', () => {
     const stats = getStats(state, ts(2026, 11, 22, 10))
 
     expect(stats.todayAnswered).toBe(0)
+    expect(stats.todayCorrect).toBe(0)
     expect(stats.dailyGoal).toBe(20)
     expect(stats.totalAnswered).toBe(0)
     expect(stats.totalCorrect).toBe(0)
